@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { DatosGenerados } from "@/motor/generado";
-import { avisos } from "@/lib/avisos";
 import { sitio } from "@/lib/sitio";
 import { fechaLarga } from "@/lib/formato";
 import { GraficoClases } from "./GraficoClases";
@@ -19,7 +18,7 @@ function Seccion({ id, rotulo, titulo, children }: { id?: string; rotulo: string
 
 const parrafo = "max-w-[62ch] text-[17px] leading-[1.6] text-[var(--gris)] sm:text-[18px]";
 
-// ─── 2. De dónde salen los números ───────────────────────────────────────────
+// ─── De dónde salen los números (página /metodologia) ───────────────────────────────────────────
 
 export function Numeros({ datos }: { datos: DatosGenerados }) {
   const clases = datos.clases.filter((c) => datos.carteras.diversificada.clases.includes(c.id));
@@ -37,8 +36,8 @@ export function Numeros({ datos }: { datos: DatosGenerados }) {
             sirve para armar una cartera de largo plazo.
           </p>
           <p className={parrafo}>
-            Patrimonia usa {clases.length} clases de activo que cualquier persona puede comprar con un ETF. En el gráfico está cada
-            una: tocá un punto para ver cuánto se espera que rinda y cuánto puede oscilar.
+            Patrimonia usa {clases.length} tipos de inversión que cualquier persona puede comprar con un ETF. En el gráfico está cada
+            uno: tocá un punto para ver cuánto se espera que rinda y cuánto puede oscilar.
           </p>
           <p className="max-w-[62ch] text-[15px] leading-[1.6] text-[var(--gris)]">
             Edición {datos.fuente.edicion}, con datos al {fechaLarga(datos.fuente.fechaDatos)}. Los retornos son de índices, sin
@@ -68,19 +67,18 @@ export function Numeros({ datos }: { datos: DatosGenerados }) {
   );
 }
 
-// ─── 3. Cómo funciona ────────────────────────────────────────────────────────
+// ─── Cómo funciona ────────────────────────────────────────────────────────
 
 const pasos = [
-  ["Tu perfil de riesgo", "Diez preguntas simples, como las de un banco: tu edad, para cuándo es la plata, cuánto sabés de inversiones y qué harías si tu inversión cae."],
-  ["Tus objetivos", "Lo que querés lograr, cuánto cuesta en dólares de hoy y para cuándo: un fondo de emergencia, una casa, el retiro."],
-  ["Tu cartera", "Qué parte va a cada clase de activo, cuánto se espera que rinda, cuánto puede caer en un año malo y qué ETFs la representan."],
-  ["Tu plan", "Cuánto ahorrar por mes para cada objetivo, en qué orden y qué hacer si no alcanza para todo. Lo descargás en PDF."],
+  ["Tu perfil", "Diez preguntas simples, como las de un banco: tu edad, para cuándo es la plata y qué harías si tu inversión cae."],
+  ["Tu situación", "Cuánto ahorrás por mes, cuánto tenés, tus deudas y lo que querés lograr: un fondo de emergencia, una casa, el retiro."],
+  ["Tu plan", "Tu cartera de largo plazo, cuánto ahorrar por mes para cada objetivo y en qué orden. Lo descargás en PDF."],
 ];
 
 export function ComoFunciona() {
   return (
-    <Seccion id="como-funciona" rotulo="Cómo funciona" titulo="Cuatro pasos, unos quince minutos.">
-      <ol className="mt-14 grid gap-x-12 gap-y-12 sm:grid-cols-2">
+    <Seccion id="como-funciona" rotulo="Cómo funciona" titulo="Tres pasos, unos diez minutos.">
+      <ol className="mt-14 grid gap-x-12 gap-y-12 sm:grid-cols-3">
         {pasos.map(([titulo, texto], i) => (
           <li key={titulo} className="max-w-[40ch]">
             <span className="rotulo tabular">{String(i + 1).padStart(2, "0")}</span>
@@ -96,24 +94,7 @@ export function ComoFunciona() {
   );
 }
 
-// ─── 4. Qué no es ────────────────────────────────────────────────────────────
-
-export function QueNoEs() {
-  return (
-    <Seccion id="que-no-es" rotulo="Qué no es" titulo="Antes de seguir, lo que Patrimonia no es.">
-      <ul className="mt-14 grid max-w-5xl gap-x-12 gap-y-10 sm:grid-cols-2">
-        {avisos.map((a) => (
-          <li key={a.titulo} className="max-w-[46ch]">
-            <h3 className="text-[18px] font-semibold leading-snug">{a.titulo}</h3>
-            <p className="mt-2 text-[17px] leading-[1.6] text-[var(--gris)]">{a.texto}</p>
-          </li>
-        ))}
-      </ul>
-    </Seccion>
-  );
-}
-
-// ─── 5. Quién lo hace ────────────────────────────────────────────────────────
+// ─── Quién lo hace ────────────────────────────────────────────────────────
 
 export function QuienLoHace() {
   return (
@@ -149,17 +130,27 @@ export function QuienLoHace() {
   );
 }
 
-// ─── 6. Preguntas frecuentes ─────────────────────────────────────────────────
+// ─── Preguntas frecuentes ─────────────────────────────────────────────────
 
 export function Preguntas({ datos }: { datos: DatosGenerados }) {
   const preguntas: [string, React.ReactNode][] = [
     [
+      "¿De dónde salen los números?",
+      <>
+        De los supuestos de largo plazo que J.P. Morgan publica una vez por año: cuánto espera que rinda cada tipo de inversión en
+        los próximos 10 a 15 años y cuánto puede oscilar. Todo está en dólares. Hoy usamos la edición {datos.fuente.edicion}, con datos
+        al {fechaLarga(datos.fuente.fechaDatos)}, y se actualiza cuando sale la próxima. El detalle está en{" "}
+        <Link href="/metodologia" className="underline decoration-[var(--linea)] underline-offset-4 hover:decoration-current">
+          cómo se calcula
+        </Link>
+        .
+      </>,
+    ],
+    [
       "¿Qué hacen con mis datos?",
       <>
-        Lo que cargás en el plan se guarda solo en tu navegador: Patrimonia no lo guarda en ningún servidor. Para redactar la
-        explicación de tu cartera y de tu plan se envían números anónimos a un modelo de lenguaje de Google, sin tu nombre, tu mail
-        ni nada que hayas escrito. Si dejás tu mail para recibir avisos, se guarda
-        solo el mail. El detalle está en la{" "}
+        Nada: lo que cargás en el plan se guarda solo en tu navegador y no sale de ahí. Si dejás tu mail para recibir avisos, se
+        guarda solo el mail. El detalle está en la{" "}
         <Link href="/privacidad" className="underline decoration-[var(--linea)] underline-offset-4 hover:decoration-current">
           página de privacidad
         </Link>
@@ -168,15 +159,11 @@ export function Preguntas({ datos }: { datos: DatosGenerados }) {
     ],
     [
       "¿Necesito mucha plata para empezar?",
-      "No. El método es el mismo para USD 1.000 que para USD 100.000. Con montos chicos pesa más lo que cobra el broker por cada compra: comparalo antes de elegir y, si cobra un monto fijo por operación, comprá menos veces y por más plata. Con poca plata, la cartera simple de dos ETFs es más fácil de mantener.",
+      "No. El método es el mismo para USD 1.000 que para USD 100.000. Con montos chicos pesa más lo que cobra el broker por cada compra: comparalo antes de elegir y, si cobra un monto fijo por operación, comprá menos veces y por más plata.",
     ],
     [
       "¿Dónde se compran los ETFs?",
       "A través de un broker o un banco que te dé acceso a las bolsas europeas, donde cotizan los ETFs que listamos. Patrimonia no recomienda ninguno ni tiene acuerdos con ellos. Antes de abrir una cuenta, mirá cuánto cobra, quién custodia tus inversiones y quién lo regula.",
-    ],
-    [
-      "¿Cada cuánto se actualiza?",
-      `Una vez por año, cuando J.P. Morgan publica una edición nueva de sus supuestos. Hoy usamos la edición ${datos.fuente.edicion}, con datos al ${fechaLarga(datos.fuente.fechaDatos)}.`,
     ],
   ];
   return (

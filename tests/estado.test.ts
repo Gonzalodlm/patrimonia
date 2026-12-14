@@ -4,8 +4,8 @@ import { sanear, tienda } from "../src/componentes/plan/estado";
 const inicial = tienda.inicial();
 
 const guardado = {
-  version: 2,
-  paso: 3,
+  version: 3,
+  paso: 2,
   pregunta: 10,
   respuestas: { edad: "a", horizonte: "e" },
   perfilElegido: "moderado",
@@ -42,7 +42,7 @@ describe("lo guardado en el navegador", () => {
     expect(s.pregunta).toBe(0);
     expect(s.respuestas).toEqual({});
     expect(s.perfilElegido).toBeNull();
-    expect(s.tipoCartera).toBe("diversificada");
+    expect(s.tipoCartera).toBe("simple");
     expect(s.monto).toBe(inicial.monto);
     expect(s.etfs).toEqual({});
     expect(s.situacion).toEqual({ edad: null, ahorroMensual: null, ingresos: null, gastos: null, ahorros: null, deudas: [{ id: "d2", tipo: "hipoteca", saldo: 0, tasa: null }] });
@@ -51,11 +51,17 @@ describe("lo guardado en el navegador", () => {
 
   it("lo guardado con el test anterior conserva la situación y pide hacer el test de nuevo", () => {
     const s = sanear({ ...guardado, version: 1, respuestas: { caida: "c", horizonte: "b" } });
-    expect(s.version).toBe(2);
+    expect(s.version).toBe(3);
     expect(s.respuestas).toEqual({});
     expect(s.perfilElegido).toBeNull();
     expect(s.paso).toBe(0);
     expect(s.situacion).toEqual(guardado.situacion);
     expect(s.objetivos).toEqual(guardado.objetivos);
+  });
+
+  it("lo guardado con los cinco pasos de antes cae en el paso equivalente de los tres de ahora", () => {
+    const pasos = [0, 1, 2, 3, 4].map((paso) => sanear({ ...guardado, version: 2, paso }).paso);
+    expect(pasos).toEqual([0, 0, 1, 2, 2]);
+    expect(sanear({ ...guardado, version: 2 }).situacion).toEqual(guardado.situacion);
   });
 });

@@ -235,7 +235,8 @@ describe("proyección del patrimonio", () => {
     expect(r.objetivos[0].estado).not.toBe("cubierto");
     expect(r.proyeccion.at(-1)!.medio).toBeLessThan(10000); // después de usar la plata queda el colchón
     expect(r.juntado.anio).toBe(r.proyeccion.at(-1)!.anio);
-    expect(r.juntado.medio).toBeGreaterThan(100000); // 1.000 x 12 x 11 años = 132.000 aportados, en dólares de hoy
+    expect(r.juntado.medio).toBeGreaterThan(100000); // 1.000 x 12 x 10 años = 120.000 aportados, en dólares de hoy
+    expect(r.juntado.anio).toBe(2036); // el año del objetivo, no uno después
     expect(r.juntado.medio).toBeLessThan(200000);
     expect(r.juntado.usado).toBeGreaterThan(90000);
     expect(r.juntado.bueno).toBeGreaterThan(r.juntado.malo);

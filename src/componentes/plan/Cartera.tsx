@@ -1,214 +1,109 @@
 "use client";
 
+// La cartera de largo plazo, dentro del plan: qué hay adentro, qué ETFs la representan y cuánto
+// puede caer en un año malo. Sin jerga: ni volatilidad ni ratio de Sharpe en pantalla.
 import { useState } from "react";
 import type { DatosGenerados } from "@/motor/generado";
 import { retornoCompuesto } from "@/motor/matematica";
-import { costoPonderado, peorCaidaUnAnio, rangos } from "@/plan/proyecciones";
+import { costoPonderado, peorCaidaUnAnio } from "@/plan/proyecciones";
 import { enlaceFicha, terDeReferencia, type ListaEtfs } from "@/plan/etfs";
-import { avisos } from "@/lib/avisos";
 import { dolares, numero } from "@/lib/formato";
 import { BarraMezcla } from "./BarraMezcla";
-import { colorDeGrupo, pesosPorGrupo } from "./grupos";
+import { colorDeGrupo } from "./grupos";
 import type { TipoCartera } from "./estado";
-import { TextoGenerado } from "./TextoGenerado";
-import { datosCartera } from "@/textos/armar";
-import { plantillaCartera } from "@/textos/plantillas";
 
 interface Props {
   datos: DatosGenerados;
   etfs: ListaEtfs;
   perfil: string;
-  /** Qué definió el perfil (ver DatosTextoCartera.motivoPerfil). */
-  motivoPerfil: string;
   tipo: TipoCartera;
+  /** Monto de ejemplo para traducir los porcentajes a dólares. */
   monto: number;
   elegidos: Record<string, string>;
   onTipo: (t: TipoCartera) => void;
-  onMonto: (m: number) => void;
   onEtf: (clase: string, isin: string) => void;
 }
 
-export function Cartera({ datos, etfs, perfil, motivoPerfil, tipo, monto, elegidos, onTipo, onMonto, onEtf }: Props) {
+export function SeccionCartera({ datos, etfs, perfil, tipo, monto, elegidos, onTipo, onEtf }: Props) {
   const c = datos.carteras[tipo];
   const cp = c.perfiles[perfil];
-  const nombrePerfil = datos.perfiles.find((p) => p.id === perfil)!.nombre;
   const clases = datos.clases.filter((x) => c.clases.includes(x.id));
   const ter = Object.fromEntries(c.clases.map((id) => [id, terDeReferencia(etfs, id, elegidos[id])]));
   const costo = costoPonderado(cp.pesos, ter);
-  const todosElegidos = c.clases.every((id) => (cp.pesos[id] ?? 0) < 0.05 || elegidos[id]);
   const aritNeto = cp.retornoAritmetico - costo;
   const compNeto = retornoCompuesto(aritNeto, cp.volatilidad);
-  const tabla = rangos(monto, aritNeto, cp.volatilidad);
-  const caida = peorCaidaUnAnio(monto, aritNeto, cp.volatilidad);
+  const caidaPct = peorCaidaUnAnio(100, aritNeto, cp.volatilidad);
   const filas = clases.filter((x) => (cp.pesos[x.id] ?? 0) >= 0.05).sort((a, b) => cp.pesos[b.id] - cp.pesos[a.id]);
-  // Lo que se le manda al modelo: números de la cartera tipo, sin el monto de la persona.
-  const datosTexto = datosCartera({
-    perfil: nombrePerfil,
-    cartera: tipo,
-    retorno: compNeto,
-    riesgo: cp.volatilidad,
-    sharpe: cp.sharpe,
-    grupos: pesosPorGrupo(cp.pesos, clases),
-    principales: filas.map((f) => ({ nombre: f.nombre, peso: cp.pesos[f.id] })),
-    caidaPorcentaje: peorCaidaUnAnio(100, aritNeto, cp.volatilidad),
-    riesgoMaximoSharpe: c.maximoSharpe.volatilidad,
-    motivoPerfil,
-  });
+  const ocultas = clases.filter((x) => (cp.pesos[x.id] ?? 0) > 0 && (cp.pesos[x.id] ?? 0) < 0.05).length;
 
   return (
     <div>
-      <p className="rotulo">Tu cartera</p>
-      <h1 className="font-titular mt-3 text-[40px] leading-[1.05] tracking-[-0.015em] sm:text-[56px]">
-        Perfil {nombrePerfil.toLowerCase()}, cartera {c.nombre.toLowerCase()}.
-      </h1>
+      <BarraMezcla pesos={cp.pesos} clases={clases} />
 
-      {/* Simple o diversificada */}
-      <div className="mt-6 flex rounded-[3px] border border-[var(--linea)] p-1 sm:mt-8 sm:inline-flex" role="radiogroup" aria-label="Tipo de cartera">
-        {(["simple", "diversificada"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="radio"
-            aria-checked={tipo === t}
-            onClick={() => onTipo(t)}
-            className={`min-h-11 flex-1 rounded-[2px] px-4 py-2 text-[15px] sm:flex-none ${tipo === t ? "bg-[var(--tinta)] text-[var(--fondo)]" : "text-[var(--gris)] hover:text-[var(--tinta)]"}`}
-          >
-            {datos.carteras[t].nombre}
-          </button>
-        ))}
-      </div>
-      <p className="mt-3 max-w-[62ch] text-[16px] text-[var(--gris)]">
-        {c.descripcion}{" "}
-        {tipo === "simple"
-          ? "Es más fácil de armar y mantener: dos ETFs."
-          : `Con los supuestos de este año, rinde unos ${numero(cp.retornoCompuesto - datos.carteras.simple.perfiles[perfil].retornoCompuesto, 1)} puntos más por año que la simple, con el mismo riesgo.`}
+      <p className="mt-6">
+        Se espera que crezca unos <span className="tabular text-[var(--tinta)]">{numero(compNeto, 1)}% por año</span> a largo plazo, ya descontado
+        lo que cobran los ETFs. En un año malo, de esos que pasan 1 vez cada 20, podría caer{" "}
+        <span className="tabular text-[var(--tinta)]">{numero(caidaPct, 0)}%</span> o más
+        {monto > 0 ? (
+          <>
+            : con <span className="tabular">{dolares(monto)}</span> invertidos, serían <span className="tabular">{dolares((monto * caidaPct) / 100)}</span>
+          </>
+        ) : null}
+        . Si esa caída te quitaría el sueño, volvé a tu perfil y elegí uno más conservador.
       </p>
 
-      {/* Los tres números */}
-      <dl className="tabular mt-10 grid gap-7 border-t border-[var(--tinta)] pt-6 sm:mt-12 sm:grid-cols-3 sm:gap-8">
-        <div>
-          <dt className="text-[14px] text-[var(--gris)]">Retorno esperado por año</dt>
-          <dd className="font-titular mt-2 text-[48px] leading-none [font-variant-numeric:lining-nums]">{numero(compNeto, 1)}%</dd>
-          <dd className="mt-3 text-[14px] leading-[1.5] text-[var(--gris)]">
-            Ya descontado lo que cobran los ETFs ({todosElegidos ? "" : "en promedio, "}
-            {numero(costo, 2)}% por año). No incluye comisiones del broker ni impuestos.
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[14px] text-[var(--gris)]">Riesgo (volatilidad)</dt>
-          <dd className="font-titular mt-2 text-[48px] leading-none [font-variant-numeric:lining-nums]">{numero(cp.volatilidad, 1)}%</dd>
-          <dd className="mt-3 text-[14px] leading-[1.5] text-[var(--gris)]">
-            Cuánto oscila: en dos de cada tres años el resultado queda a menos de {numero(cp.volatilidad, 0)} puntos del promedio.
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[14px] text-[var(--gris)]">Ratio de Sharpe</dt>
-          <dd className="font-titular mt-2 text-[48px] leading-none [font-variant-numeric:lining-nums]">{numero(cp.sharpe, 2)}</dd>
-          <dd className="mt-3 text-[14px] leading-[1.5] text-[var(--gris)]">Retorno extra por cada punto de riesgo, comparado con la liquidez en dólares.</dd>
-        </div>
-      </dl>
-
-      {/* Por qué esta cartera */}
-      <section className="mt-14 max-w-[64ch]">
-        <h2 className="font-titular text-[30px] leading-tight">Por qué esta cartera</h2>
-        <div className="mt-4">
-          <TextoGenerado pedido={{ tipo: "cartera", datos: datosTexto }} plantilla={plantillaCartera(datosTexto)} />
-        </div>
-      </section>
-
-      {/* Mezcla y ETFs */}
-      <section className="mt-16">
-        <h2 className="font-titular text-[30px] leading-tight">Qué hay adentro</h2>
-        <div className="mt-6">
-          <BarraMezcla pesos={cp.pesos} clases={clases} />
-        </div>
-        <p className="mt-8 max-w-[62ch] text-[15px] leading-[1.6] text-[var(--gris)]">
-          Para cada clase de activo hay algunos ETFs de ejemplo, ordenados por emisor. Ninguno es una recomendación: elegí el que te
-          resulte más fácil de comprar donde invertís. Los datos se verificaron en justETF el {etfs.verificado.split("-").reverse().join("/")}.
+      <p className="mt-6 text-[15px]">
+        Abajo va cada tipo de inversión con algunos ETFs de ejemplo. Ninguno es una recomendación: elegí el que te resulte más fácil de
+        comprar donde invertís.
+      </p>
+      <ul className="mt-3 border-b border-[var(--linea)] text-[var(--tinta)]">
+        {filas.map((clase) => (
+          <FilaClase
+            key={clase.id}
+            nombre={clase.nombre}
+            color={colorDeGrupo(clase.tipo)}
+            peso={cp.pesos[clase.id]}
+            monto={(monto * cp.pesos[clase.id]) / 100}
+            opciones={etfs.clases[clase.id]}
+            elegido={elegidos[clase.id]}
+            onElegir={(isin) => onEtf(clase.id, isin)}
+          />
+        ))}
+      </ul>
+      {ocultas > 0 && (
+        <p className="mt-2 text-[13px]">
+          {ocultas === 1 ? "Hay 1 tipo de inversión" : `Hay ${ocultas} tipos de inversión`} con menos de 0,05% que no se muestran.
         </p>
-        <ul className="mt-4 border-b border-[var(--linea)]">
-          {filas.map((clase) => (
-            <FilaClase
-              key={clase.id}
-              nombre={clase.nombre}
-              color={colorDeGrupo(clase.tipo)}
-              peso={cp.pesos[clase.id]}
-              monto={(monto * cp.pesos[clase.id]) / 100}
-              opciones={etfs.clases[clase.id]}
-              elegido={elegidos[clase.id]}
-              onElegir={(isin) => onEtf(clase.id, isin)}
-            />
-          ))}
-        </ul>
-      </section>
+      )}
 
-      {/* Qué puede pasar */}
-      <section className="mt-16">
-        <h2 className="font-titular text-[30px] leading-tight">Qué puede pasar con tu plata</h2>
-        <label className="mt-6 flex max-w-sm flex-col gap-2 text-[15px] text-[var(--gris)]">
-          Si invertís
-          <span className="flex items-center rounded-[3px] border border-[var(--linea)] bg-white/50 focus-within:border-[var(--tinta)]">
-            <span className="pl-3 text-[var(--gris)]">USD</span>
-            <input
-              inputMode="numeric"
-              className="tabular w-full bg-transparent px-2 py-3 text-[20px] text-[var(--tinta)] outline-none"
-              value={numero(monto, 0)}
-              onChange={(e) => {
-                const valor = Number(e.target.value.replace(/\D/g, ""));
-                onMonto(Math.min(valor, 100_000_000));
-              }}
-            />
-          </span>
-        </label>
-        {/* En celular la tabla entra entera: títulos cortos y montos sin "USD" (se aclara abajo). */}
-        <div className="mt-6 overflow-x-auto">
-          <table className="tabular w-full text-left text-[15px] sm:min-w-[480px] sm:text-[16px]">
-            <thead>
-              <tr className="border-b border-[var(--tinta)] text-[14px] text-[var(--gris)]">
-                <th className="py-2 pr-2 font-normal sm:pr-4">Dentro de</th>
-                {["malo", "medio", "bueno"].map((e, i) => (
-                  <th key={e} className={`py-2 text-right font-normal ${i < 2 ? "pr-2 sm:pr-4" : ""}`}>
-                    <span className="hidden sm:inline">Escenario </span>
-                    <span className="capitalize sm:normal-case">{e}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {tabla.map((r) => (
-                <tr key={r.anios} className="border-b border-[var(--linea)]">
-                  <td className="py-3 pr-2 whitespace-nowrap sm:pr-4">{r.anios === 1 ? "1 año" : `${r.anios} años`}</td>
-                  {([r.malo, r.medio, r.bueno] as const).map((v, i) => (
-                    <td key={i} className={`py-3 text-right whitespace-nowrap ${i < 2 ? "pr-2 sm:pr-4" : ""} ${i === 1 ? "text-[var(--tinta)]" : ""}`}>
-                      <span className="hidden sm:inline">USD </span>
-                      {numero(v, 0)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <p className="mt-6">Una vez por año, volvé a los porcentajes de arriba: vendé un poco de lo que creció de más y comprá de lo que quedó atrás.</p>
+
+      <details className="group mt-8 border-t border-[var(--linea)] pt-4">
+        <summary className="toque cursor-pointer list-none text-[15px] text-[var(--tinta)] [&::-webkit-details-marker]:hidden">
+          Opciones avanzadas <span aria-hidden className="text-[var(--gris)] group-open:hidden">+</span>
+        </summary>
+        <div className="mt-4 text-[15px]">
+          <p>
+            La cartera simple tiene dos ETFs: acciones y bonos de todo el mundo. La diversificada reparte entre más tipos de inversión (ninguno
+            con más de 20%) y, con los supuestos de este año, espera rendir un poco más con el mismo riesgo, pero es más difícil de armar y de
+            mantener, y puede poner mucho en inmobiliario y oro.
+          </p>
+          <div className="mt-4 flex rounded-[3px] border border-[var(--linea)] p-1 sm:inline-flex" role="radiogroup" aria-label="Tipo de cartera">
+            {(["simple", "diversificada"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={tipo === t}
+                onClick={() => onTipo(t)}
+                className={`min-h-11 flex-1 rounded-[2px] px-4 py-2 text-[15px] sm:flex-none ${tipo === t ? "bg-[var(--tinta)] text-[var(--fondo)]" : "text-[var(--gris)] hover:text-[var(--tinta)]"}`}
+              >
+                {datos.carteras[t].nombre}
+              </button>
+            ))}
+          </div>
         </div>
-        <p className="mt-2 text-[13px] text-[var(--gris)] sm:hidden">Montos en dólares.</p>
-        <p className="mt-8 max-w-[62ch] border-l-2 border-[var(--acento)] pl-5 text-[17px] leading-[1.6]">
-          En un año malo de verdad, de esos que pasan 1 vez cada 20, esta cartera podría perder{" "}
-          <span className="tabular">{dolares(caida)}</span> o más
-          {monto > 0 ? ` (${numero((caida / monto) * 100, 0)}% de lo invertido)` : ""}. Si esa cifra te quitaría el sueño, elegí un perfil
-          más conservador.
-        </p>
-      </section>
-
-      {/* Mantenimiento */}
-      <section className="mt-16 max-w-[62ch]">
-        <h2 className="font-titular text-[30px] leading-tight">Cómo mantenerla</h2>
-        <p className="mt-4 text-[17px] leading-[1.6] text-[var(--gris)]">
-          Con el tiempo, lo que más sube pasa a pesar más que lo planeado. Una vez por año, o antes si alguna clase se aleja más de 5
-          puntos de su peso, volvé a los porcentajes de arriba: vendé un poco de lo que creció de más y comprá de lo que quedó atrás. Si
-          seguís ahorrando, alcanza con poner la plata nueva en lo que quedó atrás.
-        </p>
-      </section>
-
-      <Avisos />
+      </details>
     </div>
   );
 }
@@ -283,20 +178,5 @@ function FilaClase({
         </div>
       )}
     </li>
-  );
-}
-
-export function Avisos() {
-  return (
-    <aside className="mt-20 border-t border-[var(--linea)] pt-6">
-      <p className="rotulo">Avisos</p>
-      <ul className="mt-4 grid gap-x-10 gap-y-3 text-[13px] leading-[1.55] text-[var(--gris)] sm:grid-cols-2">
-        {avisos.map((a) => (
-          <li key={a.titulo}>
-            <span className="text-[var(--tinta)]">{a.titulo}.</span> {a.texto}
-          </li>
-        ))}
-      </ul>
-    </aside>
   );
 }

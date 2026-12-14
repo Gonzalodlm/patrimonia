@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { DatosGenerados } from "@/motor/generado";
 import { numero } from "@/lib/formato";
 import { BarraMezcla } from "./BarraMezcla";
 import { FronteraInteractiva } from "./FronteraInteractiva";
 
-export function Explicacion({ datos, preguntas, onSeguir }: { datos: DatosGenerados; preguntas: number; onSeguir: () => void }) {
+/** Explica la frontera eficiente y el ratio de Sharpe. Se muestra en /metodologia. */
+export function Explicacion({ datos }: { datos: DatosGenerados }) {
   const cartera = datos.carteras.diversificada;
   const frontera = cartera.frontera;
   const clases = datos.clases.filter((c) => cartera.clases.includes(c.id));
@@ -18,7 +20,7 @@ export function Explicacion({ datos, preguntas, onSeguir }: { datos: DatosGenera
 
   return (
     <div>
-      <p className="rotulo">Antes de empezar</p>
+      <p className="rotulo">Cómo se calcula</p>
       <h1 className="font-titular mt-3 text-[38px] leading-[1.05] tracking-[-0.015em] sm:text-[52px]">Dos ideas que usa Patrimonia.</h1>
 
       <section className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
@@ -31,7 +33,7 @@ export function Explicacion({ datos, preguntas, onSeguir }: { datos: DatosGenera
             </p>
             <p>
               La frontera es la línea de las mejores combinaciones posibles: para cada nivel de riesgo, la de mayor retorno esperado.
-              Debajo de ella siempre hay una cartera mejor.
+              Patrimonia la calcula con un tope de 20% por tipo de inversión, para que ninguno pese demasiado en la cartera.
             </p>
             <p className="text-[var(--tinta)]">Mové el punto por la línea y mirá cómo cambia la mezcla.</p>
           </div>
@@ -95,10 +97,9 @@ export function Explicacion({ datos, preguntas, onSeguir }: { datos: DatosGenera
       </section>
 
       <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[var(--linea)] pt-8 sm:mt-16">
-        <button type="button" onClick={onSeguir} className="w-full rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:w-auto">
-          Empezar el test
-        </button>
-        <span className="text-[14px] text-[var(--gris)]">{preguntas} preguntas, una por pantalla.</span>
+        <Link href="/plan" className="block w-full text-center rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:inline-block sm:w-auto">
+          Armar mi plan
+        </Link>
       </div>
     </div>
   );

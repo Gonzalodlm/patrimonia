@@ -5,7 +5,7 @@ import type { ClaseActivo, TipoClase } from "@/motor/tipos";
 // etiquetas y tabla, nunca solo color.
 export const grupos: { id: TipoClase; nombre: string; color: string; textoSobreColor: string }[] = [
   { id: "liquidez", nombre: "Liquidez", color: "#3f8a5a", textoSobreColor: "#ffffff" },
-  { id: "renta_fija", nombre: "Renta fija", color: "#2e66a8", textoSobreColor: "#ffffff" },
+  { id: "renta_fija", nombre: "Bonos", color: "#2e66a8", textoSobreColor: "#ffffff" },
   { id: "acciones", nombre: "Acciones", color: "#a33a28", textoSobreColor: "#ffffff" },
   { id: "alternativos", nombre: "Inmobiliario y oro", color: "#b58e1a", textoSobreColor: "#0b0b0b" },
 ];

@@ -8,12 +8,11 @@ import { CampoNumero, Selector } from "./Campos";
 const nuevoId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 const atajos: { categoria: CategoriaObjetivo; nombre: string; enAnios: number; prioridad: Prioridad }[] = [
-  { categoria: "emergencia", nombre: "Fondo de emergencia", enAnios: 1, prioridad: "imprescindible" },
   { categoria: "casa", nombre: "Casa", enAnios: 10, prioridad: "importante" },
   { categoria: "auto", nombre: "Auto", enAnios: 5, prioridad: "deseable" },
-  { categoria: "educacion", nombre: "Educación de los hijos", enAnios: 15, prioridad: "imprescindible" },
+  { categoria: "educacion", nombre: "Educación de los hijos", enAnios: 15, prioridad: "importante" },
   { categoria: "viaje", nombre: "Viaje", enAnios: 2, prioridad: "deseable" },
-  { categoria: "retiro", nombre: "Retiro", enAnios: 30, prioridad: "imprescindible" },
+  { categoria: "retiro", nombre: "Retiro", enAnios: 30, prioridad: "importante" },
   { categoria: "otro", nombre: "Otro objetivo", enAnios: 5, prioridad: "importante" },
 ];
 
@@ -48,10 +47,8 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
 
   const agregar = (a: (typeof atajos)[number]) => {
     let anio = anioActual + a.enAnios;
-    let monto = 0;
     if (a.categoria === "retiro" && s.edad) anio = anioActual + Math.max(1, criterios.retiro.edadDeRetiroSugerida - s.edad);
-    if (a.categoria === "emergencia" && s.gastos) monto = s.gastos * mesesColchon;
-    onObjetivos([...objetivos, { id: nuevoId(), categoria: a.categoria, nombre: a.nombre, monto, anio, prioridad: a.prioridad }]);
+    onObjetivos([...objetivos, { id: nuevoId(), categoria: a.categoria, nombre: a.nombre, monto: 0, anio, prioridad: a.prioridad }]);
   };
 
   const faltan: string[] = [];
@@ -64,8 +61,7 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
       <p className="rotulo">Tu situación</p>
       <h1 className="font-titular mt-3 text-[40px] leading-[1.05] tracking-[-0.015em] sm:text-[52px]">Dónde estás y adónde querés llegar.</h1>
       <p className="mt-5 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--gris)]">
-        Todo en dólares. Si algo lo tenés en pesos, pasalo a dólares al tipo de cambio de hoy. Estos datos se guardan solo en tu
-        navegador: Patrimonia no los guarda en ningún servidor.
+        Todo en dólares. Si algo lo tenés en pesos, pasalo a dólares al tipo de cambio de hoy.
       </p>
 
       <section className="mt-12">
@@ -80,7 +76,6 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
             valor={s.ahorroMensual}
             onCambio={(ahorroMensual) => cambiar({ ahorroMensual })}
           />
-          <CampoNumero id="ingresos" etiqueta="Ingresos por mes" prefijo="USD" valor={s.ingresos} onCambio={(ingresos) => cambiar({ ingresos })} />
           <CampoNumero
             id="gastos"
             etiqueta="Gastos por mes"
@@ -119,8 +114,8 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
       <section className="mt-16">
         <h2 className="font-titular text-[28px] leading-tight">Tus objetivos</h2>
         <p className="mt-3 max-w-[60ch] text-[16px] leading-[1.6] text-[var(--gris)]">
-          Agregá los que quieras. El monto va en dólares de hoy: nosotros lo ajustamos por la inflación de EE.UU. hasta la fecha. Si no
-          cargás un fondo de emergencia, lo calculamos con tus gastos ({mesesColchon} meses).
+          Agregá los que quieras, con el monto en dólares de hoy. El fondo de emergencia no hace falta: lo calculamos con tus gastos (
+          {mesesColchon} meses) y va siempre primero.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           {atajos.map((a) => (
@@ -151,7 +146,7 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
           disabled={faltan.length > 0 || objetivosInvalidos.length > 0}
           className="w-full rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:w-auto disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Ver mi cartera
+          Ver mi plan
         </button>
         {faltan.length > 0 && <span className="text-[14px] text-[var(--gris)]">Falta {faltan.join(" y ")}.</span>}
         {faltan.length === 0 && objetivosInvalidos.length > 0 && (
@@ -175,7 +170,8 @@ function TarjetaObjetivo({
   onCambio: (c: Partial<Objetivo>) => void;
   onQuitar: () => void;
 }) {
-  const [gastoRetiro, setGastoRetiro] = useState<number | null>(null);
+  // El gasto no se guarda aparte: se recupera del monto, así no aparece vacío al volver a este paso.
+  const [gastoRetiro, setGastoRetiro] = useState<number | null>(o.monto > 0 ? Math.round(o.monto / (12 * multiplicador)) : null);
   const anioInvalido = o.anio <= anioActual || o.anio > anioActual + 70;
   return (
     <div className="rounded-[3px] border border-[var(--linea)] p-4 sm:p-5">

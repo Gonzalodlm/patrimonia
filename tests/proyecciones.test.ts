@@ -29,7 +29,7 @@ describe("proyecciones", () => {
   });
 
   it("reproduce los montos de la pregunta de carteras del test (perfil Moderado: 9.541 y 12.093)", () => {
-    // Cartera diversificada Moderada con los datos 2027: aritmético 7,8744%, volatilidad 10%.
+    // Cartera diversificada Moderada con los datos 2027 y los topes viejos de 20%: aritmético 7,8744%, volatilidad 10%.
     expect(Math.round(valorEnPercentil(10000, 1, 7.8744, 10, Z.p10))).toBeCloseTo(9541, -1);
     expect(Math.round(valorEnPercentil(10000, 1, 7.8744, 10, Z.p90))).toBeCloseTo(12093, -1);
   });

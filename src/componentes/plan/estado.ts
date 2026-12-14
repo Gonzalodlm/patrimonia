@@ -11,7 +11,7 @@ export type TipoCartera = "simple" | "diversificada";
  * dejan de valer (la misma letra puede significar otra cosa) y se le pide a la persona que lo
  * haga de nuevo. Su situación y sus objetivos se conservan.
  */
-const VERSION = 2;
+const VERSION = 3;
 
 export interface EstadoPlan {
   situacion: Situacion;
@@ -35,7 +35,7 @@ const estadoInicial: EstadoPlan = {
   pregunta: 0,
   respuestas: {},
   perfilElegido: null,
-  tipoCartera: "diversificada",
+  tipoCartera: "simple",
   monto: 10000,
   etfs: {},
   situacion: { edad: null, ahorroMensual: null, ingresos: null, gastos: null, ahorros: null, deudas: [] },
@@ -43,7 +43,10 @@ const estadoInicial: EstadoPlan = {
 };
 
 const CLAVE = "patrimonia.plan.v1";
-const ULTIMO_PASO = 4;
+const ULTIMO_PASO = 2;
+
+/** Hasta la versión 2 el plan tenía cinco pasos; ahora son tres (perfil, situación, plan). */
+const pasoDeVersion2 = [0, 0, 1, 2, 2];
 
 // ─── Lectura segura ──────────────────────────────────────────────────────────
 // Lo guardado puede venir de una versión vieja del sitio o estar dañado. Cada campo se revisa y,
@@ -79,15 +82,15 @@ function objetivo(v: unknown): Objetivo | null {
 
 /** Convierte lo leído del navegador en un estado válido. Si no sirve, devuelve el estado inicial. */
 export function sanear(guardado: unknown): EstadoPlan {
-  if (!esObjeto(guardado) || (guardado.version !== VERSION && guardado.version !== 1)) return estadoInicial;
+  if (!esObjeto(guardado) || ![1, 2, VERSION].includes(guardado.version as number)) return estadoInicial;
   const s = esObjeto(guardado.situacion) ? guardado.situacion : {};
   const base: EstadoPlan = {
     version: VERSION,
-    paso: entero(guardado.paso, 0, ULTIMO_PASO, 0),
+    paso: guardado.version === 2 ? pasoDeVersion2[entero(guardado.paso, 0, 4, 0)] : entero(guardado.paso, 0, ULTIMO_PASO, 0),
     pregunta: entero(guardado.pregunta, 0, 100, 0),
     respuestas: textos(guardado.respuestas),
     perfilElegido: typeof guardado.perfilElegido === "string" ? guardado.perfilElegido : null,
-    tipoCartera: guardado.tipoCartera === "simple" ? "simple" : "diversificada",
+    tipoCartera: guardado.tipoCartera === "diversificada" ? "diversificada" : "simple",
     monto: numeroONull(guardado.monto) ?? estadoInicial.monto,
     etfs: textos(guardado.etfs),
     situacion: {

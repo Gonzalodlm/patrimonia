@@ -48,7 +48,9 @@ export function Test(props: Props) {
             const activa = elegida === o.id;
             return (
               <button
-                key={o.id}
+                // Clave por pregunta: así cada pregunta arranca con botones nuevos y en celular no queda
+                // marcado (con foco) el botón que se tocó en la pregunta anterior.
+                key={`${p.id}-${o.id}`}
                 type="button"
                 role="radio"
                 aria-checked={activa}
@@ -125,9 +127,13 @@ function Resultado({ cuestionario, datos, respuestas, perfilElegido, onElegirPer
       <p className="rotulo">Tu perfil de riesgo</p>
       <h1 className="font-titular mt-3 text-[44px] leading-none sm:text-[64px]">{nombre(r.perfil)}</h1>
       <p className="mt-5 text-[18px] leading-[1.55] sm:mt-6 sm:text-[19px]">{descripcionPerfil[r.perfil]}</p>
-      <p className="mt-4 text-[16px] leading-[1.6] text-[var(--gris)]">{porque}</p>
 
-      <dl className="tabular mt-8 grid gap-5 border-t border-[var(--linea)] pt-5 text-[15px] sm:grid-cols-2 sm:gap-6">
+      <details className="group mt-6 border-t border-[var(--linea)] pt-4">
+        <summary className="toque cursor-pointer list-none text-[15px] text-[var(--gris)] hover:text-[var(--tinta)] [&::-webkit-details-marker]:hidden">
+          ¿Por qué este perfil? <span aria-hidden className="group-open:hidden">+</span>
+        </summary>
+        <p className="mt-3 text-[16px] leading-[1.6] text-[var(--gris)]">{porque}</p>
+      <dl className="tabular mt-5 grid gap-5 text-[15px] sm:grid-cols-2 sm:gap-6">
         <div>
           <dt className="text-[var(--gris)]">Tolerancia: cómo reaccionás ante una caída</dt>
           <dd className="mt-1 text-[18px]">
@@ -141,6 +147,7 @@ function Resultado({ cuestionario, datos, respuestas, perfilElegido, onElegirPer
           </dd>
         </div>
       </dl>
+      </details>
 
       <fieldset className="mt-10 sm:mt-12">
         <legend className="text-[18px]">¿Preferís ir con algo más conservador?</legend>

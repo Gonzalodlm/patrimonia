@@ -31,7 +31,7 @@ function cumpleReglas(c: Cartera, r: ReglasCartera) {
 }
 
 describe.each([
-  ["diversificada (tope 20%)", () => reglas("diversificada")],
+  ["diversificada (topes de 40% y 10%)", () => reglas("diversificada")],
   ["simple (dos activos)", () => reglas("simple")],
   ["restricciones del documento", () => reglasDocumento],
 ])("motor con datos de ejemplo: %s", (_nombre, obtenerReglas) => {
@@ -86,7 +86,7 @@ describe.each([
 describe("casos que se pueden calcular a mano", () => {
   it("con tope 20% parejo, el máximo retorno es el promedio de las cinco clases que más rinden", () => {
     const s = supuestosEjemplo();
-    const r = reglas("diversificada");
+    const r: ReglasCartera = { ...reglas("diversificada"), topeGeneral: 20, topes: {}, proporciones: [] };
     const top5 = s.clases
       .filter((c) => r.clases.includes(c.id))
       .map((c) => c.retornoAritmetico)

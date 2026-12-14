@@ -19,6 +19,11 @@ export function Pie({ fuente }: { fuente: Fuente }) {
               </Link>
             </li>
             <li>
+              <Link href="/metodologia" className={enlace}>
+                Cómo se calcula
+              </Link>
+            </li>
+            <li>
               <Link href="/privacidad" className={enlace}>
                 Privacidad
               </Link>

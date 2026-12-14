@@ -25,7 +25,7 @@ export default function PaginaPlan() {
   return (
     <>
       {d.ejemplo && <AvisoEjemplo />}
-      <Encabezado />
+      <Encabezado enPlan />
       <main id="contenido" className="mx-auto min-h-[70vh] max-w-6xl px-4 pt-4 pb-20 sm:px-8">
         <Plan datos={d} cuestionario={cuestionario as Cuestionario} etfs={etfs as ListaEtfs} criterios={criterios as Criterios} avisoPorMail={avisoPorMail} />
       </main>

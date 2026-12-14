@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Qué datos guarda Patrimonia, cuáles no, dónde y cómo pedir que se borren.",
 };
 
-const ACTUALIZADA = "16 de noviembre de 2026";
+const ACTUALIZADA = "14 de diciembre de 2026";
 
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -44,7 +44,7 @@ export default function Privacidad() {
 
         <Bloque titulo="Lo que no guardamos">
           <p>
-            Tus respuestas al test, tu edad, tus ingresos, gastos, ahorros, deudas y objetivos <strong>quedan solo en tu navegador</strong>, en
+            Tus respuestas al test, tu edad, tus gastos, ahorros, deudas y objetivos <strong>quedan solo en tu navegador</strong>, en
             un espacio que se llama almacenamiento local. Sirve para que no pierdas lo que cargaste si cerrás la página. Nadie más los ve:
             ni nosotros.
           </p>
@@ -56,22 +56,8 @@ export default function Privacidad() {
 
         <Bloque titulo="Lo que sale de tu navegador">
           <p>
-            Para redactar la explicación de tu cartera y el resumen de tu plan, mandamos <strong>números anónimos</strong> a Gemini, el
-            modelo de lenguaje de Google: tu perfil de riesgo, los porcentajes de la cartera, cuánto ahorrás por mes, los montos que
-            calcula el plan y el tipo de cada objetivo (por ejemplo «casa» o «retiro»), con su plazo y su prioridad.
-          </p>
-          <p>
-            <strong>No mandamos</strong> tu edad, tus ingresos, tus gastos, el total de tus ahorros, el detalle de tus deudas (solo cuántas
-            conviene cancelar), tu mail, los nombres que les pusiste a tus objetivos ni nada que hayas escrito.
-          </p>
-          <p>
-            Usamos el servicio gratuito de Google. Según sus términos, en ese servicio Google puede usar lo que se le envía para mejorar sus
-            productos, y personas de Google pueden leerlo, separado de cualquier cuenta. Por eso solo mandamos esos números anónimos. El
-            modelo no calcula nada: los números los calcula Patrimonia y revisamos que el texto no traiga cifras distintas.
-          </p>
-          <p>
-            Esos números se envían cada vez que abrís tu cartera o tu plan. Si el modelo no responde, tarda o su texto no pasa nuestros
-            controles, ves una explicación armada con plantillas propias; el envío ya se hizo igual.
+            <strong>Ningún dato financiero.</strong> La cartera, el plan y los textos que los explican se calculan en tu navegador. Lo
+            único que sale es lo que contamos abajo: tu mail, si lo dejás, y las estadísticas de uso.
           </p>
         </Bloque>
 

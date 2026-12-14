@@ -5,14 +5,12 @@ import type { DatosGenerados } from "@/motor/generado";
 import { calcularPerfil, faltantes, type Cuestionario } from "@/plan/perfil";
 import type { ListaEtfs } from "@/plan/etfs";
 import { tienda, type EstadoPlan } from "./estado";
-import { Explicacion } from "./Explicacion";
 import { Test } from "./Test";
-import { Cartera } from "./Cartera";
 import { Situacion } from "./Situacion";
 import { PlanPatrimonial } from "./PlanPatrimonial";
 import type { Criterios } from "@/plan/patrimonio";
 
-const PASOS = ["Antes de empezar", "Tu perfil", "Tu situación", "Tu cartera", "Tu plan"];
+const PASOS = ["Tu perfil", "Tu situación", "Tu plan"];
 
 interface Props {
   datos: DatosGenerados;
@@ -46,12 +44,12 @@ export function Plan({ datos, cuestionario, etfs, criterios, avisoPorMail }: Pro
 
   const actualizar = (cambios: Partial<EstadoPlan>) => setEstado((e) => ({ ...e, ...cambios }));
   const irAPaso = (paso: number) => actualizar({ paso });
-  const alcanzable = (paso: number) => paso <= 1 || testCompleto;
+  const alcanzable = (paso: number) => paso === 0 || testCompleto;
 
   return (
     <div ref={arriba} className="scroll-mt-4">
       {/* Barra de avance */}
-      {/* En celular entran los cinco pasos: el actual con su nombre y los demás solo con el número. */}
+      {/* En celular entran los tres pasos: el actual con su nombre y los demás solo con el número. */}
       <nav aria-label="Pasos del plan" className="border-b border-[var(--linea)]">
         <ol className="flex gap-1 text-[14px] sm:gap-6">
           {PASOS.map((nombre, i) => {
@@ -78,9 +76,7 @@ export function Plan({ datos, cuestionario, etfs, criterios, avisoPorMail }: Pro
       )}
 
       <div className="pt-8 sm:pt-14">
-        {estado.paso === 0 && <Explicacion datos={datos} preguntas={cuestionario.preguntas.length} onSeguir={() => irAPaso(1)} />}
-
-        {estado.paso === 1 && (
+        {estado.paso === 0 && (
           <Test
             cuestionario={cuestionario}
             datos={datos}
@@ -90,11 +86,11 @@ export function Plan({ datos, cuestionario, etfs, criterios, avisoPorMail }: Pro
             onResponder={(p, o) => setEstado((e) => ({ ...e, respuestas: { ...e.respuestas, [p]: o } }))}
             onIrA={(n) => actualizar({ pregunta: Math.max(0, Math.min(n, cuestionario.preguntas.length)) })}
             onElegirPerfil={(p) => actualizar({ perfilElegido: p })}
-            onSeguir={() => irAPaso(2)}
+            onSeguir={() => irAPaso(1)}
           />
         )}
 
-        {estado.paso === 2 && (
+        {estado.paso === 1 && (
           <Situacion
             situacion={estado.situacion}
             objetivos={estado.objetivos}
@@ -105,36 +101,13 @@ export function Plan({ datos, cuestionario, etfs, criterios, avisoPorMail }: Pro
                 : criterios.fondoEmergencia.meses
             }
             anioActual={anioActual}
-            onSituacion={(situacion) =>
-              // El monto de "qué puede pasar" de la cartera arranca en los ahorros que la persona cargó.
-              setEstado((e) => ({ ...e, situacion, monto: situacion.ahorros && situacion.ahorros !== e.situacion.ahorros ? situacion.ahorros : e.monto }))
-            }
+            onSituacion={(situacion) => actualizar({ situacion })}
             onObjetivos={(objetivos) => actualizar({ objetivos })}
-            onSeguir={() => irAPaso(3)}
+            onSeguir={() => irAPaso(2)}
           />
         )}
 
-        {estado.paso === 3 &&
-          (perfil ? (
-            <Cartera
-              datos={datos}
-              etfs={etfs}
-              perfil={perfil}
-              motivoPerfil={perfil !== perfilTest ? "eleccion" : calcularPerfil(cuestionario, estado.respuestas, ids).limitante}
-              tipo={estado.tipoCartera}
-              monto={estado.monto}
-              elegidos={estado.etfs}
-              onTipo={(tipoCartera) => actualizar({ tipoCartera })}
-              onMonto={(monto) => actualizar({ monto })}
-              onEtf={(clase, isin) => setEstado((e) => ({ ...e, etfs: { ...e.etfs, [clase]: isin } }))}
-            />
-          ) : (
-            <Pendiente titulo="Primero, tu perfil" onSeguir={() => irAPaso(1)} boton="Ir al test">
-              Para armar tu cartera necesitamos saber tu perfil de riesgo.
-            </Pendiente>
-          ))}
-
-        {estado.paso === 4 &&
+        {estado.paso === 2 &&
           (perfil ? (
             <PlanPatrimonial
               datos={datos}
@@ -148,29 +121,20 @@ export function Plan({ datos, cuestionario, etfs, criterios, avisoPorMail }: Pro
               respuestas={estado.respuestas}
               anioActual={anioActual}
               avisoPorMail={avisoPorMail}
-              onIrASituacion={() => irAPaso(2)}
+              onIrASituacion={() => irAPaso(1)}
+              onTipo={(tipoCartera) => actualizar({ tipoCartera })}
+              onEtf={(clase, isin) => setEstado((e) => ({ ...e, etfs: { ...e.etfs, [clase]: isin } }))}
             />
           ) : (
-            <Pendiente titulo="Primero, tu perfil" onSeguir={() => irAPaso(1)} boton="Ir al test">
+            <Pendiente titulo="Primero, tu perfil" onSeguir={() => irAPaso(0)} boton="Ir al test">
               Para armar tu plan necesitamos saber tu perfil de riesgo.
             </Pendiente>
           ))}
 
-        {estado.paso === 4 && perfil && (
+        {estado.paso === 2 && perfil && (
           <div className="mt-12 border-t border-[var(--linea)] pt-8">
-            <button type="button" onClick={() => irAPaso(3)} className="toque text-[16px] text-[var(--gris)] hover:text-[var(--tinta)]">
-              ← Volver a mi cartera
-            </button>
-          </div>
-        )}
-
-        {estado.paso === 3 && perfil && (
-          <div className="mt-12 flex flex-col-reverse gap-2 border-t border-[var(--linea)] pt-8 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <button type="button" onClick={() => irAPaso(1)} className="toque justify-center text-[16px] text-[var(--gris)] hover:text-[var(--tinta)] sm:justify-start">
-              ← Volver a mi perfil
-            </button>
-            <button type="button" onClick={() => irAPaso(4)} className="w-full rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:w-auto">
-              Seguir a mi plan
+            <button type="button" onClick={() => irAPaso(1)} className="toque text-[16px] text-[var(--gris)] hover:text-[var(--tinta)]">
+              ← Volver a mi situación
             </button>
           </div>
         )}

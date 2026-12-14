@@ -336,7 +336,8 @@ interface DatosProyeccion {
  * entre el escenario malo y el bueno queda algo más ancha que la real: es una aproximación prudente.
  */
 function proyectar(e: EntradaPlan, d: DatosProyeccion): { puntos: PuntoProyeccion[]; juntado: ResultadoPlan["juntado"] } {
-  const ultimo = Math.max(10, ...d.objetivos.map((o) => o.anios + 1));
+  // Hasta el año del último objetivo (su plata se usa en el último mes de ese año), y al menos 10 años.
+  const ultimo = Math.max(10, ...d.objetivos.map((o) => Math.ceil(o.anios)));
   const anios = Math.min(ultimo, Math.floor(d.z[0].length / 12));
   const liq = parametrosMensuales(e.carteras.liquidez.retornoAritmetico, e.carteras.liquidez.volatilidad);
   const largo = parametrosMensuales(e.carteras[e.perfil].retornoAritmetico, e.carteras[e.perfil].volatilidad);

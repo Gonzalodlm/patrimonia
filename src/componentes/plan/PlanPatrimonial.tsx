@@ -9,17 +9,14 @@ import { estadoObjetivos, nombreDeuda, proximosPasos } from "@/plan/pasos";
 import { descargarPdf, type ContenidoPdf } from "@/plan/pdf";
 import { avisoCorto } from "@/lib/avisos";
 import { dolares, fechaLarga, numero, porcentaje } from "@/lib/formato";
-import { datosPlan } from "@/textos/armar";
-import { plantillaPlan } from "@/textos/plantillas";
+import { peorCaidaUnAnio } from "@/plan/proyecciones";
 import { GraficoPatrimonio } from "./GraficoPatrimonio";
-import { Avisos } from "./Cartera";
-import { TextoGenerado } from "./TextoGenerado";
+import { SeccionCartera } from "./Cartera";
+import { colorDeGrupo, grupos, pesosPorGrupo } from "./grupos";
 import { Suscripcion } from "./Suscripcion";
 import type { TipoCartera } from "./estado";
 
 const nombrePrioridad: Record<string, string> = { imprescindible: "Imprescindible", importante: "Importante", deseable: "Deseable" };
-const textoEstado = { cubierto: "Cubierto", parcial: "Cubierto a medias", sin_cubrir: "Sin cubrir" } as const;
-const simboloEstado = { cubierto: "●", parcial: "◐", sin_cubrir: "○" } as const;
 
 interface Props {
   datos: DatosGenerados;
@@ -35,6 +32,8 @@ interface Props {
   /** Si está configurada la base de mails: sin ella no se muestra el formulario del aviso anual. */
   avisoPorMail: boolean;
   onIrASituacion: () => void;
+  onTipo: (t: TipoCartera) => void;
+  onEtf: (clase: string, isin: string) => void;
 }
 
 export function PlanPatrimonial(props: Props) {
@@ -55,7 +54,6 @@ export function PlanPatrimonial(props: Props) {
       }),
     [situacion, objetivos, perfil, datos, carteras, criterios, respuestas, anioActual],
   );
-  const [textoResumen, setTextoResumen] = useState("");
   const [generandoPdf, setGenerandoPdf] = useState(false);
 
   if (plan.faltanDatos.length) {
@@ -75,13 +73,12 @@ export function PlanPatrimonial(props: Props) {
   const juntado = plan.juntado;
   const pasos = proximosPasos(plan, situacion).map((p) => p.texto);
   const deudasACancelar = plan.deudas.filter((d) => d.cancelarPrimero);
-  const datosTexto = datosPlan(plan, situacion, nombrePerfil);
 
   const descargar = async () => {
     setGenerandoPdf(true);
     try {
       await descargarPdf(
-        contenidoPdf({ datos, etfs, perfil, nombrePerfil, tipo, elegidos, situacion, plan, pasos, resumen: textoResumen || plantillaPlan(datosTexto), carteras }),
+        contenidoPdf({ datos, etfs, perfil, nombrePerfil, tipo, elegidos, situacion, plan, pasos, carteras }),
       );
     } finally {
       setGenerandoPdf(false);
@@ -110,13 +107,7 @@ export function PlanPatrimonial(props: Props) {
             detalle={`Entre ${dolares(juntado.malo)} y ${dolares(juntado.bueno)}${juntado.usado > 1 ? ". Cuenta lo que usás en tus objetivos" : ""}`}
           />
         </dl>
-        <div className="mt-8 max-w-[68ch] border-t border-[var(--linea)] pt-6">
-          <h3 className="text-[17px]">En pocas palabras</h3>
-          <div className="mt-3">
-            <TextoGenerado pedido={{ tipo: "plan", datos: datosTexto }} plantilla={plantillaPlan(datosTexto)} onTexto={setTextoResumen} />
-          </div>
-        </div>
-        <h3 className="mt-8 text-[17px]">Tus próximos pasos</h3>
+        <h3 className="mt-8 border-t border-[var(--linea)] pt-6 text-[17px]">Tus próximos pasos</h3>
         <ol className="mt-3 space-y-3">
           {pasos.map((p, i) => (
             <li key={p} className="grid grid-cols-[2rem_1fr] text-[16px] leading-[1.55]">
@@ -134,11 +125,24 @@ export function PlanPatrimonial(props: Props) {
           >
             {generandoPdf ? "Armando el PDF…" : "Descargar mi plan en PDF"}
           </button>
-          <span className="text-[13px] text-[var(--gris)]">Se arma en tu navegador: no se envía a ningún servidor.</span>
         </div>
       </section>
 
-      {/* 1. Colchón */}
+      {/* Cartera de largo plazo */}
+      <Bloque numero={numerar()} titulo="Tu cartera de largo plazo">
+        <SeccionCartera
+          datos={datos}
+          etfs={etfs}
+          perfil={perfil}
+          tipo={tipo}
+          monto={situacion.ahorros || 10000}
+          elegidos={elegidos}
+          onTipo={props.onTipo}
+          onEtf={props.onEtf}
+        />
+      </Bloque>
+
+      {/* Colchón */}
       <Bloque numero={numerar()} titulo="Colchón primero">
         {plan.colchon.automatico ? (
           plan.colchon.objetivo === null ? (
@@ -204,7 +208,7 @@ export function PlanPatrimonial(props: Props) {
       )}
 
       {/* 3. Objetivos */}
-      <Bloque numero={numerar()} titulo="Una cartera para cada objetivo">
+      <Bloque numero={numerar()} titulo="Tus objetivos">
         {plan.objetivos.length === 0 ? (
           <p>
             No cargaste objetivos. Tu ahorro va entero a tu cartera de largo plazo.{" "}
@@ -215,23 +219,20 @@ export function PlanPatrimonial(props: Props) {
         ) : (
           <>
             <p>
-              La plata que vas a usar pronto no puede estar en algo que oscila mucho. Por eso cada objetivo tiene su cartera según el plazo,
-              sin pasar nunca tu perfil:
+              La plata que vas a usar pronto no puede estar en algo que sube y baja mucho. Por eso, cuanto más cerca está un objetivo, más
+              prudente es dónde va: lo de menos de 3 años, en liquidez.
             </p>
-            <ul className="tabular mt-3 space-y-1 text-[15px]">
-              {criterios.plazos.map((t) => (
-                <li key={t.texto}>· {t.texto}</li>
-              ))}
-            </ul>
             <div className="mt-8 space-y-4">
               {plan.objetivos.map((o) => (
-                <TarjetaResultado key={o.objetivo.id} r={o} />
+                <TarjetaResultado
+                  key={o.objetivo.id}
+                  r={o}
+                  esLaTuya={o.cartera.id === perfil}
+                  mezcla={o.cartera.id === "liquidez" ? null : mezclaEnPalabras(datos.carteras[tipo].perfiles[o.cartera.id].pesos, datos.clases)}
+                />
               ))}
             </div>
-            <p className="mt-6 text-[14px]">
-              Los aportes se calcularon con el retorno esperado de cada cartera, ya descontado lo que cobran los ETFs. La probabilidad sale de
-              simular 500 escenarios de mercado y es aproximada.
-            </p>
+            <p className="mt-6 text-[14px]">La probabilidad sale de simular 500 escenarios de mercado y es aproximada.</p>
           </>
         )}
       </Bloque>
@@ -244,7 +245,7 @@ export function PlanPatrimonial(props: Props) {
             final lo deseable; dentro de cada grupo, lo que vence antes. Para cubrir todo te faltarían{" "}
             <span className="tabular text-[var(--tinta)]">{dolares(plan.aporteFaltanteTotal)} por mes</span>.
           </p>
-          <p className="mt-3">Hay tres caminos, y se pueden combinar: ahorrar más, darle más tiempo a algún objetivo o bajar su monto. Cada tarjeta de arriba dice cuánto en cada caso.</p>
+          <p className="mt-3">Hay tres caminos, y se pueden combinar: ahorrar más, darle más tiempo a algún objetivo o bajar su monto.</p>
         </Bloque>
       )}
       {plan.sobranteMensual > 1 && plan.objetivos.length > 0 && (
@@ -274,15 +275,20 @@ export function PlanPatrimonial(props: Props) {
           <Suscripcion />
         </section>
       )}
-
-      <Avisos />
     </div>
   );
 }
 
-const textoEstadoPdf = { cubierto: "Cubierto", parcial: "A medias", sin_cubrir: "Sin cubrir" } as const;
+/** "Bonos 80%, acciones 15%, inmobiliario y oro 5%": de qué está hecha una cartera, por grupo. */
+function mezclaEnPalabras(pesos: Record<string, number>, clases: DatosGenerados["clases"]): string {
+  return pesosPorGrupo(pesos, clases)
+    .filter((g) => g.peso >= 0.5)
+    .sort((x, y) => y.peso - x.peso)
+    .map((g) => `${g.nombre.toLowerCase()} ${numero(g.peso, 0)}%`)
+    .join(", ");
+}
 
-function contenidoPdf(a: {
+export function contenidoPdf(a: {
   datos: DatosGenerados;
   etfs: ListaEtfs;
   perfil: string;
@@ -292,96 +298,126 @@ function contenidoPdf(a: {
   situacion: Situacion;
   plan: ResultadoPlan;
   pasos: string[];
-  resumen: string;
   carteras: ReturnType<typeof carterasResumen>;
 }): ContenidoPdf {
   const { datos, plan } = a;
   const c = datos.carteras[a.tipo];
   const cp = c.perfiles[a.perfil];
   const neta = a.carteras[a.perfil];
-  const nombreClase = new Map(datos.clases.map((x) => [x.id, x.nombre]));
+  const clase = new Map(datos.clases.map((x) => [x.id, x]));
   const hoy = new Date();
+  const fechaHoy = fechaLarga(`${hoy.getFullYear()}-${hoy.getMonth() + 1}-${hoy.getDate()}`);
   const colchon = plan.colchon;
+  const estadoObj = estadoObjetivos(plan);
+  const juntado = plan.juntado;
+  const caida = peorCaidaUnAnio(100, neta.retornoAritmetico, neta.volatilidad);
+  const filasCartera = c.clases.filter((id) => (cp.pesos[id] ?? 0) >= 0.05).sort((x, y) => cp.pesos[y] - cp.pesos[x]);
+
+  const colchonYDeudas = [
+    !colchon.automatico
+      ? "Cargaste tu propio fondo de emergencia: va primero y se guarda en liquidez en dólares."
+      : colchon.objetivo === null
+        ? "No cargaste tus gastos. Antes de invertir, separá entre 3 y 6 meses de gastos en liquidez en dólares."
+        : `Tu fondo de emergencia es de ${dolares(colchon.objetivo)} (${colchon.meses} meses de gastos), en liquidez en dólares. ${colchon.faltante > 0 ? `Te faltan ${dolares(colchon.faltante)}${colchon.mesesParaCompletar ? `, que completás en ${colchon.mesesParaCompletar} ${colchon.mesesParaCompletar === 1 ? "mes" : "meses"} con tu ahorro` : ""}.` : "Ya lo tenés cubierto."}`,
+    ...plan.deudas.map(
+      (d) => `${d.cancelarPrimero ? "Cancelá antes de invertir" : "Seguí pagando normalmente"} ${nombreDeuda[d.deuda.tipo]} (${dolares(d.deuda.saldo)}). ${d.motivo}`,
+    ),
+  ];
+
   return {
-    titulo: "Tu plan patrimonial",
-    subtitulo: `Generado el ${hoy.getDate()}/${hoy.getMonth() + 1}/${hoy.getFullYear()}. Supuestos: ${datos.fuente.nombre}, edición ${datos.fuente.edicion}, con datos al ${fechaLarga(datos.fuente.fechaDatos)}.`,
-    nombreArchivo: "plan-patrimonia.pdf",
-    avisos: avisoCorto,
-    secciones: [
+    titulo: "Tu plan",
+    subtitulo: `Perfil ${a.nombrePerfil.toLowerCase()} · cartera ${c.nombre.toLowerCase()} · ${fechaHoy}`,
+    nombreArchivo: `plan-patrimonia-${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}.pdf`,
+    avisos: `${avisoCorto} Supuestos: ${datos.fuente.nombre}, edición ${datos.fuente.edicion}, con datos al ${fechaLarga(datos.fuente.fechaDatos)}. Los montos están en dólares de hoy: ya descuentan la inflación de EE.UU. (${numero(datos.inflacionEEUU, 1)}% por año).`,
+    cifras: [
+      { titulo: "Tu perfil", valor: a.nombrePerfil, detalle: `Cartera ${c.nombre.toLowerCase()}` },
       {
-        titulo: "Resumen",
-        parrafos: [
-          `Perfil ${a.nombrePerfil.toLowerCase()}, cartera ${c.nombre.toLowerCase()}. Ahorro de ${dolares(a.situacion.ahorroMensual ?? 0)} por mes. ${estadoObjetivos(plan)?.frase ?? ""} Hasta ${plan.juntado.anio} vas a juntar ${dolares(plan.juntado.medio)} en dólares de hoy (entre ${dolares(plan.juntado.malo)} y ${dolares(plan.juntado.bueno)})${plan.juntado.usado > 1 ? ", contando lo que usás en tus objetivos" : ""}.`,
-          a.resumen.replace(/\n+/g, " "),
-        ],
+        titulo: "Ahorro por mes",
+        valor: dolares(a.situacion.ahorroMensual ?? 0),
+        detalle: plan.sobranteMensual > 1 ? `Te sobran ${dolares(plan.sobranteMensual)} después de tus objetivos` : undefined,
       },
+      estadoObj ? { titulo: estadoObj.titulo, valor: estadoObj.valor, detalle: estadoObj.detalle } : { titulo: "Objetivos", valor: "Ninguno cargado" },
+      {
+        titulo: `Vas a juntar hasta ${juntado.anio}`,
+        valor: dolares(juntado.medio),
+        detalle: `Entre ${dolares(juntado.malo)} y ${dolares(juntado.bueno)}${juntado.usado > 1 ? ", contando lo que usás en tus objetivos" : ""}`,
+      },
+    ],
+    secciones: [
       { titulo: "Tus próximos pasos", lista: a.pasos },
       {
-        titulo: `Tu cartera de largo plazo (perfil ${a.nombrePerfil.toLowerCase()})`,
+        titulo: "Tu cartera de largo plazo",
         parrafos: [
-          `Retorno esperado ${porcentaje(neta.retornoCompuesto, 1)} por año (neto de lo que cobran los ETFs, sin comisiones del broker ni impuestos). Riesgo ${porcentaje(cp.volatilidad, 1)}. Ratio de Sharpe ${numero(cp.sharpe, 2)}. Rebalanceo: una vez por año, o si una clase se aleja más de 5 puntos de su peso.`,
+          `Se espera que crezca unos ${porcentaje(neta.retornoCompuesto, 1)} por año a largo plazo, ya descontado lo que cobran los ETFs (no incluye comisiones del broker ni impuestos). En un año malo, de esos que pasan 1 vez cada 20, podría caer ${porcentaje(caida, 0)} o más.`,
         ],
+        mezcla: pesosPorGrupo(cp.pesos, datos.clases).map((g) => {
+          const grupo = grupos.find((x) => x.id === g.id)!;
+          return { nombre: g.nombre, peso: g.peso, color: grupo.color, texto: grupo.textoSobreColor };
+        }),
         tabla: {
-          columnas: ["Clase de activo", "Peso", "ETF"],
-          anchos: [3, 0.9, 2.6],
+          columnas: ["Tipo de inversión", "Peso", "ETF"],
+          anchos: [3, 0.8, 2.6],
           derecha: [1],
-          filas: c.clases
-            .filter((id) => (cp.pesos[id] ?? 0) >= 0.05)
-            .sort((x, y) => cp.pesos[y] - cp.pesos[x])
-            .map((id) => {
-              const opciones = a.etfs.clases[id]?.etfs ?? [];
-              const e = opciones.find((x) => x.isin === a.elegidos[id]);
-              // Si la persona no eligió, van las opciones que muestra la web para esa clase.
-              const etf = e ? `${e.ticker} (${e.isin})` : opciones.length ? `Opciones: ${opciones.map((x) => x.ticker).join(", ")}` : "Sin opciones cargadas";
-              return [nombreClase.get(id) ?? id, porcentaje(cp.pesos[id], 1), etf];
-            }),
+          colores: filasCartera.map((id) => {
+            const tipo = clase.get(id)?.tipo;
+            return tipo ? colorDeGrupo(tipo) : null;
+          }),
+          filas: filasCartera.map((id) => {
+            const opciones = a.etfs.clases[id]?.etfs ?? [];
+            const e = opciones.find((x) => x.isin === a.elegidos[id]);
+            // Si la persona no eligió, van las opciones que muestra la web para esa clase.
+            const etf = e ? `${e.ticker} (${e.isin})` : opciones.length ? `A elegir: ${opciones.map((x) => x.ticker).join(", ")}` : "Sin opciones cargadas";
+            return [clase.get(id)?.nombre ?? id, porcentaje(cp.pesos[id], 0), etf];
+          }),
         },
+        notas: ["Una vez por año, volvé a estos porcentajes: vendé un poco de lo que más subió y comprá de lo que quedó atrás."],
       },
-      {
-        titulo: "Colchón y deudas",
-        parrafos: [
-          !colchon.automatico
-            ? "Cargaste tu propio fondo de emergencia: va primero y se guarda en liquidez."
-            : colchon.objetivo === null
-              ? "No cargaste tus gastos: separá entre 3 y 6 meses de gastos en liquidez antes de invertir."
-              : `Fondo de emergencia: ${dolares(colchon.objetivo)} (${colchon.meses} meses de gastos) en liquidez en dólares. ${colchon.faltante > 0 ? `Faltan ${dolares(colchon.faltante)}.` : "Ya está cubierto."}`,
-          ...plan.deudas.map(
-            (d) => `${d.cancelarPrimero ? "Cancelar antes de invertir" : "Seguir pagando normalmente"}: ${nombreDeuda[d.deuda.tipo]} (${dolares(d.deuda.saldo)}). ${d.motivo}`,
-          ),
-        ],
-      },
+      { titulo: "Tu colchón y tus deudas", parrafos: colchonYDeudas },
       ...(plan.objetivos.length
         ? [
             {
               titulo: "Tus objetivos",
-              tabla: {
-                columnas: ["Objetivo", "Año", "Cartera", "Monto (USD de hoy)", "Ahorro por mes", "Probabilidad", "Estado"],
-                anchos: [2.2, 0.8, 1.6, 1.4, 1.3, 1.1, 1],
-                derecha: [1, 3, 4, 5],
-                filas: plan.objetivos.map((o) => [
-                  o.objetivo.nombre || "Objetivo",
-                  String(o.objetivo.anio),
-                  o.cartera.nombre,
-                  dolares(o.objetivo.monto),
-                  dolares(o.aporte),
-                  porcentaje(o.probabilidad * 100, 0),
-                  textoEstadoPdf[o.estado],
-                ]),
-              },
-              notas:
-                plan.aporteFaltanteTotal > 1
-                  ? [`Para cubrir todos los objetivos faltan ${dolares(plan.aporteFaltanteTotal)} por mes: se puede ahorrar más, esperar más o bajar algún monto.`]
-                  : undefined,
+              parrafos: ["Cuanto más cerca está un objetivo, más prudente es dónde va la plata: lo de menos de 3 años, en liquidez."],
+              tarjetas: plan.objetivos.map((o) => {
+                const cubierto = o.estado === "cubierto";
+                const falta = o.aporteNecesario === null ? null : Math.max(0, o.aporteNecesario - o.aporte);
+                const dondeVa =
+                  o.cartera.id === "liquidez"
+                    ? "Liquidez en dólares"
+                    : o.cartera.id === a.perfil
+                      ? `Tu cartera de largo plazo (${mezclaEnPalabras(c.perfiles[o.cartera.id].pesos, datos.clases)})`
+                      : `Cartera de perfil ${o.cartera.nombre.toLowerCase()} (${mezclaEnPalabras(c.perfiles[o.cartera.id].pesos, datos.clases)})`;
+                return {
+                  titulo: o.objetivo.nombre || "Objetivo",
+                  estado: cubierto ? "Cubierto" : falta === null ? "No queda tiempo" : `Faltan ${dolares(falta)} por mes`,
+                  bien: cubierto,
+                  subtitulo: `${nombrePrioridad[o.objetivo.prioridad]} · ${dolares(o.objetivo.monto)} de hoy · ${o.objetivo.anio}, dentro de ${o.anios} ${o.anios === 1 ? "año" : "años"}`,
+                  datos: [
+                    { titulo: "Dónde va", valor: dondeVa },
+                    { titulo: "Ahorro por mes", valor: `${dolares(o.aporte)}${o.conAhorros > 0 ? `, más ${dolares(o.conAhorros)} de tus ahorros hoy` : ""}` },
+                    { titulo: "Probabilidad de llegar", valor: o.probabilidad >= 0.995 ? "Casi segura" : porcentaje(o.probabilidad * 100, 0) },
+                  ],
+                  nota: notaObjetivo(o) ?? undefined,
+                };
+              }),
+              notas: [
+                ...(plan.aporteFaltanteTotal > 1
+                  ? [`Para cubrir todos tus objetivos te faltan ${dolares(plan.aporteFaltanteTotal)} por mes. Podés ahorrar más, darle más tiempo a alguno o bajar su monto.`]
+                  : []),
+                "La probabilidad sale de simular 500 escenarios de mercado y es aproximada.",
+              ],
             },
           ]
         : []),
       {
-        titulo: "Patrimonio proyectado (en dólares de hoy)",
+        titulo: "Tu patrimonio, año a año",
         parrafos: [
-          "Lo que tenés invertido cada año, sumando el colchón y la plata de cada objetivo. Baja en los años en que usás la plata de un objetivo. No incluye la jubilación ni la vivienda. Las columnas Malo y Bueno marcan el rango en el que cae 8 de cada 10 veces.",
+          "Todo lo que tenés invertido, sumando el colchón y cada objetivo, en dólares de hoy. Baja en los años en que usás la plata de un objetivo.",
         ],
+        grafico: plan.proyeccion,
         tabla: {
-          columnas: ["Año", "Edad", "Malo", "Medio", "Bueno"],
+          columnas: ["Año", "Edad", "Escenario malo", "Medio", "Bueno"],
+          anchos: [1, 1, 1.6, 1.6, 1.6],
           derecha: [1, 2, 3, 4],
           filas: plan.proyeccion
             .filter((p, i, todos) => i % 5 === 0 || i === todos.length - 1)
@@ -412,32 +448,38 @@ function Bloque({ numero: n, titulo, children }: { numero: string; titulo: strin
   );
 }
 
-function TarjetaResultado({ r }: { r: ResultadoObjetivo }) {
+/** Por qué un objetivo no queda cubierto y qué se puede hacer. null si está cubierto. */
+function notaObjetivo(r: ResultadoObjetivo): string | null {
+  if (r.estado === "cubierto") return null;
+  const faltaPorMes = r.aporteNecesario === null ? null : Math.max(0, r.aporteNecesario - r.aporte);
+  // Esperar más solo se ofrece si es una espera razonable.
+  const esperar = r.aniosExtra !== null && r.aniosExtra > 0 && r.aniosExtra <= 10 ? r.aniosExtra : null;
+  if (faltaPorMes === null) return "Después del colchón y las deudas no quedan meses para ahorrar antes de la fecha. Conviene darle más tiempo.";
+  if (r.montoAlcanzable < 1) return "Tu ahorro de hoy se usa entero en objetivos que van antes. Para cubrir este, ahorrá más, o bajá el monto o la prioridad de otro objetivo.";
+  return `Con lo que ahorrás hoy llegás a unos ${dolares(r.montoAlcanzable)}. Para cubrirlo entero, ahorrá más${esperar ? `, esperá ${esperar} ${esperar === 1 ? "año" : "años"} más` : ""} o bajá el monto.`;
+}
+
+function TarjetaResultado({ r, esLaTuya, mezcla }: { r: ResultadoObjetivo; esLaTuya: boolean; mezcla: string | null }) {
   const o = r.objetivo;
+  const cubierto = r.estado === "cubierto";
   const faltaPorMes = r.aporteNecesario === null ? null : Math.max(0, r.aporteNecesario - r.aporte);
   return (
     <article className="rounded-[3px] border border-[var(--linea)] p-4 text-[var(--tinta)] sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="font-titular text-[26px] leading-tight">{o.nombre || "Objetivo"}</h3>
-        <p className="text-[14px]">
-          <span aria-hidden className="mr-1.5">
-            {simboloEstado[r.estado]}
-          </span>
-          {textoEstado[r.estado]}
+        <p className="tabular text-[15px]">
+          {cubierto ? "Cubierto" : faltaPorMes === null ? "No queda tiempo" : `Te faltan ${dolares(faltaPorMes)} por mes`}
         </p>
       </div>
       <p className="tabular mt-1 text-[14px] text-[var(--gris)]">
-        {nombrePrioridad[o.prioridad]} · {o.anio}, dentro de {r.anios} {r.anios === 1 ? "año" : "años"} · {dolares(o.monto)} de hoy ({dolares(r.montoNominal)} de{" "}
-        {o.anio})
+        {nombrePrioridad[o.prioridad]} · {dolares(o.monto)} de hoy · {o.anio}, dentro de {r.anios} {r.anios === 1 ? "año" : "años"}
       </p>
       <dl className="tabular mt-5 grid grid-cols-2 gap-x-5 gap-y-4 text-[15px] sm:grid-cols-3 sm:gap-x-6">
         <div>
-          <dt className="text-[13px] text-[var(--gris)]">Cartera</dt>
+          <dt className="text-[13px] text-[var(--gris)]">Dónde va</dt>
           <dd className="mt-0.5">
-            {r.cartera.nombre}
-            <span className="block text-[13px] text-[var(--gris)]">
-              {numero(r.cartera.retornoCompuesto, 1)}% por año · riesgo {numero(r.cartera.volatilidad, 1)}%
-            </span>
+            {r.cartera.id === "liquidez" ? "Liquidez en dólares" : esLaTuya ? "Tu cartera de largo plazo" : `Cartera de perfil ${r.cartera.nombre.toLowerCase()}`}
+            {mezcla && <span className="block text-[13px] text-[var(--gris)] first-letter:uppercase">{mezcla}</span>}
           </dd>
         </div>
         <div>
@@ -449,37 +491,13 @@ function TarjetaResultado({ r }: { r: ResultadoObjetivo }) {
         </div>
         <div>
           <dt className="text-[13px] text-[var(--gris)]">Probabilidad de llegar</dt>
-          <dd className="mt-0.5">
-            {r.probabilidad >= 0.995 ? "Casi segura" : `${numero(r.probabilidad * 100, 0)}%`}
-            {r.aporte80 !== null && r.probabilidad < 0.8 && (
-              <span className="block text-[13px] text-[var(--gris)]">Para 80%: {dolares(r.aporte80)} por mes</span>
-            )}
-          </dd>
+          <dd className="mt-0.5">{r.probabilidad >= 0.995 ? "Casi segura" : `${numero(r.probabilidad * 100, 0)}%`}</dd>
         </div>
       </dl>
-      {r.estado !== "cubierto" && (
-        <div className="mt-5 border-t border-[var(--linea)] pt-4 text-[15px] leading-[1.6] text-[var(--gris)]">
-          {r.aporteNecesario === null ? (
-            <p>No queda tiempo para ahorrar para este objetivo antes de su fecha, después del colchón y las deudas. Conviene darle más tiempo.</p>
-          ) : r.montoAlcanzable < 1 ? (
-            <p>
-              Tu ahorro de hoy se usa entero en objetivos con más prioridad o que vencen antes. Para cubrir este, necesitarías ahorrar{" "}
-              <span className="tabular text-[var(--tinta)]">{dolares(faltaPorMes ?? 0)}</span> más por mes, o bajar el monto o la prioridad de
-              otro objetivo.
-            </p>
-          ) : (
-            <p>
-              Con lo que alcanza llegás a unos <span className="tabular text-[var(--tinta)]">{dolares(r.montoAlcanzable)}</span> de hoy. Para cubrirlo
-              entero: ahorrar <span className="tabular text-[var(--tinta)]">{dolares(faltaPorMes ?? 0)}</span> más por mes
-              {r.aniosExtra ? (
-                <>
-                  , o esperar <span className="tabular text-[var(--tinta)]">{r.aniosExtra}</span> {r.aniosExtra === 1 ? "año" : "años"} más
-                </>
-              ) : null}
-              , o bajar el monto a {dolares(r.montoAlcanzable)}.
-            </p>
-          )}
-        </div>
+      {!cubierto && (
+        <p className="mt-5 border-t border-[var(--linea)] pt-4 text-[15px] leading-[1.6] text-[var(--gris)]">
+          {notaObjetivo(r)}
+        </p>
       )}
     </article>
   );

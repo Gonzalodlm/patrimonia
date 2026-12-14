@@ -33,7 +33,7 @@ export function Explicacion({ datos }: { datos: DatosGenerados }) {
             </p>
             <p>
               La frontera es la línea de las mejores combinaciones posibles: para cada nivel de riesgo, la de mayor retorno esperado.
-              Patrimonia la calcula con un tope de 20% por tipo de inversión, para que ninguno pese demasiado en la cartera.
+              Patrimonia la calcula con topes para que nada pese demasiado: ningún tipo de inversión pasa de 40%, los bonos de alto rendimiento, el inmobiliario, el oro y las acciones chicas de EE.UU. no pasan de 10%, y al menos la mitad de las acciones son de empresas grandes de EE.UU.
             </p>
             <p className="text-[var(--tinta)]">Mové el punto por la línea y mirá cómo cambia la mezcla.</p>
           </div>

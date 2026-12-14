@@ -43,30 +43,29 @@ describe.skipIf(!hayDatosReales)("datos reales", () => {
     });
   });
 
-  // Calculadas con scipy (SLSQP, 40 puntos de partida, ftol 1e-15) sobre los mismos datos redondeados
-  // a dos decimales que usa el sitio, el 18/11/2026, con las once clases (sin TIPS, corporativos de
-  // grado inversor, deuda emergente ni materias primas).
-  // Sin esas clases la cartera de menor riesgo posible tiene 4,33%: el perfil Conservador (4%) queda en ella.
-  describe("cartera diversificada (tope 20% parejo)", () => {
+  // Calculadas con este mismo motor sobre los datos 2027 redondeados a dos decimales, el 14/12/2026,
+  // con las once clases y las reglas actuales: ninguna clase pasa de 40%, alto rendimiento,
+  // inmobiliario, oro y acciones chicas de EE.UU. no pasan de 10%, y las acciones grandes de EE.UU.
+  // son al menos la mitad de las acciones. Sirven para avisar si un cambio mueve las carteras.
+  describe("cartera diversificada (topes de 40% y 10%)", () => {
     const problema = () => crearProblema(supuestosReales(), reglas("diversificada"));
     const tabla: [string, Esperado][] = [
-      ["Conservador", { volatilidad: 4.33, retornoAritmetico: 5.53, pesos: { liquidez_usd: 20.0, tesoro_medio: 20.0, tesoro_largo: 10.59, renta_fija_agregada: 20.0, corporativos_hy: 20.0, acciones_eeuu_grandes: 1.41, acciones_eeuu_chicas: 1.94, oro: 6.06 } }],
-      ["Moderado conservador", { volatilidad: 7, retornoAritmetico: 6.83, pesos: { tesoro_medio: 18.24, tesoro_largo: 9.97, renta_fija_agregada: 20.0, corporativos_hy: 20.0, acciones_eeuu_chicas: 8.31, acciones_desarrollados_ex_eeuu: 1.64, inmobiliario_cotizado: 12.93, oro: 8.9 } }],
-      ["Moderado", { volatilidad: 10, retornoAritmetico: 7.87, pesos: { tesoro_largo: 20.0, renta_fija_agregada: 4.66, corporativos_hy: 20.0, acciones_eeuu_chicas: 13.71, acciones_desarrollados_ex_eeuu: 8.02, inmobiliario_cotizado: 20.0, oro: 13.62 } }],
-      ["Moderado agresivo", { volatilidad: 13, retornoAritmetico: 8.61, pesos: { tesoro_largo: 17.37, acciones_eeuu_grandes: 7.21, acciones_eeuu_chicas: 20.0, acciones_desarrollados_ex_eeuu: 20.0, acciones_emergentes: 3.63, inmobiliario_cotizado: 20.0, oro: 11.79 } }],
-      ["Agresivo", { volatilidad: 16, retornoAritmetico: 9.11, pesos: { tesoro_largo: 2.04, acciones_eeuu_grandes: 18.53, acciones_eeuu_chicas: 20.0, acciones_desarrollados_ex_eeuu: 20.0, acciones_emergentes: 13.38, inmobiliario_cotizado: 20.0, oro: 6.04 } }],
+      ["Conservador", { volatilidad: 4, retornoAritmetico: 5.55, pesos: { liquidez_usd: 3.98, tesoro_medio: 40, renta_fija_agregada: 38.99, corporativos_hy: 10, acciones_eeuu_grandes: 2.65, acciones_eeuu_chicas: 2.65, inmobiliario_cotizado: 1.12, oro: 0.61 } }],
+      ["Moderado conservador", { volatilidad: 7, retornoAritmetico: 6.83, pesos: { tesoro_medio: 8.12, tesoro_largo: 7.56, renta_fija_agregada: 40, corporativos_hy: 10, acciones_eeuu_grandes: 7.39, acciones_eeuu_chicas: 7.24, acciones_desarrollados_ex_eeuu: 0.15, inmobiliario_cotizado: 10, oro: 9.54 } }],
+      ["Moderado", { volatilidad: 10, retornoAritmetico: 7.78, pesos: { tesoro_largo: 27.34, renta_fija_agregada: 8.13, corporativos_hy: 10, acciones_eeuu_grandes: 17.27, acciones_eeuu_chicas: 10, acciones_desarrollados_ex_eeuu: 7.27, inmobiliario_cotizado: 10, oro: 10 } }],
+      ["Moderado agresivo", { volatilidad: 13, retornoAritmetico: 8.48, pesos: { tesoro_largo: 18.65, acciones_eeuu_grandes: 30.68, acciones_eeuu_chicas: 10, acciones_desarrollados_ex_eeuu: 20.68, inmobiliario_cotizado: 10, oro: 10 } }],
+      ["Agresivo", { volatilidad: 16, retornoAritmetico: 8.95, pesos: { corporativos_hy: 5.53, acciones_eeuu_grandes: 40, acciones_eeuu_chicas: 10, acciones_desarrollados_ex_eeuu: 30, inmobiliario_cotizado: 10, oro: 4.47 } }],
     ];
-    it.each(tabla)("%s", (perfil, esperada) => {
-      // El Conservador pide 4%, pero lo más bajo posible es 4,33%: se usa esa cartera.
-      compararCartera(carteraParaVolatilidad(problema(), perfil === "Conservador" ? 4 : esperada.volatilidad), esperada);
+    it.each(tabla)("%s", (_perfil, esperada) => {
+      compararCartera(carteraParaVolatilidad(problema(), esperada.volatilidad), esperada);
     });
-    it("máximo retorno: 9,30% con 17,27% de volatilidad", () => {
+    it("máximo retorno: 8,96% con 16,22% de volatilidad", () => {
       const c = carteraMaximoRetorno(problema());
-      expect(Math.abs(c.retornoAritmetico - 9.3)).toBeLessThanOrEqual(0.05);
-      expect(Math.abs(c.volatilidad - 17.27)).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(c.retornoAritmetico - 8.96)).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(c.volatilidad - 16.22)).toBeLessThanOrEqual(0.05);
     });
-    it("mínima volatilidad: 4,33%", () => {
-      expect(Math.abs(carteraMinimaVolatilidad(problema()).volatilidad - 4.33)).toBeLessThanOrEqual(0.05);
+    it("mínima volatilidad: 2,14%", () => {
+      expect(Math.abs(carteraMinimaVolatilidad(problema()).volatilidad - 2.14)).toBeLessThanOrEqual(0.05);
     });
   });
 

@@ -11,7 +11,7 @@
     },
     "diversificada": {
       "nombre": "Diversificada",
-      "descripcion": "Once clases de activo, ninguna con más de 20% de la cartera.",
+      "descripcion": "Once clases de activo, ninguna con más de 40% de la cartera.",
       "clases": [
         "liquidez_usd",
         "tesoro_medio",
@@ -25,9 +25,15 @@
         "inmobiliario_cotizado",
         "oro"
       ],
-      "topeGeneral": 20,
-      "topes": {},
-      "proporciones": []
+      "topeGeneral": 40,
+      "topes": { "corporativos_hy": 10, "inmobiliario_cotizado": 10, "oro": 10, "acciones_eeuu_chicas": 10 },
+      "proporciones": [
+        {
+          "clase": "acciones_eeuu_grandes",
+          "grupo": ["acciones_eeuu_grandes", "acciones_eeuu_chicas", "acciones_desarrollados_ex_eeuu", "acciones_emergentes"],
+          "minimo": 50
+        }
+      ]
     }
   },
   "_ayuda": {

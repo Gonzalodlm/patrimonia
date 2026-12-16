@@ -31,7 +31,7 @@ function cumpleReglas(c: Cartera, r: ReglasCartera) {
 }
 
 describe.each([
-  ["diversificada (topes de 40% y 10%)", () => reglas("diversificada")],
+  ["diversificada (siete clases, tope 50%)", () => reglas("diversificada")],
   ["simple (dos activos)", () => reglas("simple")],
   ["restricciones del documento", () => reglasDocumento],
 ])("motor con datos de ejemplo: %s", (_nombre, obtenerReglas) => {

@@ -31,12 +31,6 @@
         { "nombre": "SPDR Bloomberg U.S. Aggregate Bond UCITS ETF (Dist)", "emisor": "State Street (SPDR)", "ticker": "USAG", "bolsa": "Londres, USD", "isin": "IE00B459R192", "domicilio": "Irlanda", "moneda": "USD", "politica": "distribuye", "ter": 0.17, "indice": "Bloomberg US Aggregate Bond", "tipo": "ETF UCITS" }
       ]
     },
-    "corporativos_hy": {
-      "nota": "Encontramos una sola opción verificada de un emisor grande.",
-      "etfs": [
-        { "nombre": "iShares $ High Yield Corp Bond UCITS ETF (Acc)", "emisor": "iShares", "ticker": "IHYA", "bolsa": "Londres, USD", "isin": "IE00BYXYYL56", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.50, "indice": "iBoxx USD Liquid High Yield Capped", "tipo": "ETF UCITS" }
-      ]
-    },
     "acciones_eeuu_grandes": {
       "nota": null,
       "etfs": [
@@ -45,33 +39,12 @@
         { "nombre": "Vanguard S&P 500 UCITS ETF Accumulating", "emisor": "Vanguard", "ticker": "VUAA", "bolsa": "Londres, USD", "isin": "IE00BFMXXD54", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.07, "indice": "S&P 500", "tipo": "ETF UCITS" }
       ]
     },
-    "acciones_eeuu_chicas": {
-      "nota": "El de iShares sigue una versión del índice que excluye algunas empresas por criterios ambientales y sociales (ESG), así que no es exactamente el mercado de empresas chicas.",
-      "etfs": [
-        { "nombre": "iShares MSCI USA Small Cap ESG Enhanced CTB UCITS ETF (Acc)", "emisor": "iShares", "ticker": "CUSS", "bolsa": "Londres, USD", "isin": "IE00B3VWM098", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.43, "indice": "MSCI USA Small Cap ESG Enhanced Focus CTB", "tipo": "ETF UCITS" },
-        { "nombre": "SPDR Russell 2000 U.S. Small Cap UCITS ETF", "emisor": "State Street (SPDR)", "ticker": "R2US", "bolsa": "Londres, USD", "isin": "IE00BJ38QD84", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.30, "indice": "Russell 2000", "tipo": "ETF UCITS" }
-      ]
-    },
     "acciones_desarrollados_ex_eeuu": {
       "nota": "El informe usa el índice MSCI EAFE (Europa, Australasia y Lejano Oriente). Estos ETFs siguen MSCI World ex USA, que además incluye Canadá. Es una diferencia chica.",
       "etfs": [
         { "nombre": "Amundi MSCI World Ex USA UCITS ETF Acc", "emisor": "Amundi", "ticker": "WEXU", "bolsa": "Xetra, USD", "isin": "IE00085PWS28", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.15, "indice": "MSCI World ex USA", "tipo": "ETF UCITS" },
         { "nombre": "iShares MSCI World ex-USA UCITS ETF (Acc)", "emisor": "iShares", "ticker": "XUSE", "bolsa": "Ámsterdam, USD", "isin": "IE000R4ZNTN3", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.15, "indice": "MSCI World ex USA", "tipo": "ETF UCITS" },
         { "nombre": "Xtrackers MSCI World ex USA UCITS ETF 1C", "emisor": "Xtrackers", "ticker": "EXUS", "bolsa": "Londres, USD", "isin": "IE0006WW1TQ4", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.15, "indice": "MSCI World ex USA", "tipo": "ETF UCITS" }
-      ]
-    },
-    "acciones_emergentes": {
-      "nota": null,
-      "etfs": [
-        { "nombre": "iShares Core MSCI EM IMI UCITS ETF (Acc)", "emisor": "iShares", "ticker": "EIMI", "bolsa": "Londres, USD", "isin": "IE00BKM4GZ66", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.18, "indice": "MSCI Emerging Markets IMI", "tipo": "ETF UCITS" },
-        { "nombre": "Vanguard FTSE Emerging Markets UCITS ETF Accumulating", "emisor": "Vanguard", "ticker": "VFEA", "bolsa": "Londres, USD", "isin": "IE00BK5BR733", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.17, "indice": "FTSE Emerging", "tipo": "ETF UCITS" }
-      ]
-    },
-    "inmobiliario_cotizado": {
-      "nota": "El de EE.UU. solo distribuye las rentas y sigue un índice que elige las inmobiliarias que más dividendos pagan. El de países desarrollados incluye inmobiliarias de todo el mundo desarrollado, no solo de EE.UU.",
-      "etfs": [
-        { "nombre": "iShares Developed Markets Property Yield UCITS ETF (Acc)", "emisor": "iShares", "ticker": "DPYA", "bolsa": "Londres, USD", "isin": "IE00BFM6T921", "domicilio": "Irlanda", "moneda": "USD", "politica": "acumula", "ter": 0.59, "indice": "FTSE EPRA/NAREIT Developed Dividend+", "tipo": "ETF UCITS" },
-        { "nombre": "iShares US Property Yield UCITS ETF", "emisor": "iShares", "ticker": "IDUP", "bolsa": "Londres, USD", "isin": "IE00B1FZSF77", "domicilio": "Irlanda", "moneda": "USD", "politica": "distribuye", "ter": 0.40, "indice": "FTSE EPRA/NAREIT United States Dividend+", "tipo": "ETF UCITS" }
       ]
     },
     "oro": {

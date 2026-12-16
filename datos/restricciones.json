@@ -11,26 +11,22 @@
     },
     "diversificada": {
       "nombre": "Diversificada",
-      "descripcion": "Once clases de activo, ninguna con más de 40% de la cartera.",
+      "descripcion": "Siete clases de activo, ninguna con más de 50% de la cartera.",
       "clases": [
         "liquidez_usd",
         "tesoro_medio",
         "tesoro_largo",
         "renta_fija_agregada",
-        "corporativos_hy",
         "acciones_eeuu_grandes",
-        "acciones_eeuu_chicas",
         "acciones_desarrollados_ex_eeuu",
-        "acciones_emergentes",
-        "inmobiliario_cotizado",
         "oro"
       ],
-      "topeGeneral": 40,
-      "topes": { "corporativos_hy": 10, "inmobiliario_cotizado": 10, "oro": 10, "acciones_eeuu_chicas": 10 },
+      "topeGeneral": 50,
+      "topes": { "oro": 10 },
       "proporciones": [
         {
           "clase": "acciones_eeuu_grandes",
-          "grupo": ["acciones_eeuu_grandes", "acciones_eeuu_chicas", "acciones_desarrollados_ex_eeuu", "acciones_emergentes"],
+          "grupo": ["acciones_eeuu_grandes", "acciones_desarrollados_ex_eeuu"],
           "minimo": 50
         }
       ]
@@ -39,6 +35,6 @@
   "_ayuda": {
     "topeGeneral": "Peso máximo de cualquier clase de esa cartera.",
     "topes": "Topes particulares más bajos para alguna clase. Ejemplo: { \"oro\": 10 }.",
-    "proporciones": "Reglas dentro de un grupo de clases. Ejemplo: EE.UU. grandes es al menos 50% de las acciones: { \"clase\": \"acciones_eeuu_grandes\", \"grupo\": [\"acciones_eeuu_grandes\", \"acciones_eeuu_chicas\", \"acciones_desarrollados_ex_eeuu\", \"acciones_emergentes\"], \"minimo\": 50 }. También se puede poner \"maximo\"."
+    "proporciones": "Reglas dentro de un grupo de clases. Ejemplo: EE.UU. grandes es al menos 50% de las acciones: { \"clase\": \"acciones_eeuu_grandes\", \"grupo\": [\"acciones_eeuu_grandes\", \"acciones_desarrollados_ex_eeuu\"], \"minimo\": 50 }. También se puede poner \"maximo\"."
   }
 }

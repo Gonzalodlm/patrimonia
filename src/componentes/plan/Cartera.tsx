@@ -84,9 +84,9 @@ export function SeccionCartera({ datos, etfs, perfil, tipo, monto, elegidos, onT
         </summary>
         <div className="mt-4 text-[15px]">
           <p>
-            La cartera simple tiene dos ETFs: acciones y bonos de todo el mundo. La diversificada reparte entre más tipos de inversión y, con los
-            supuestos de este año, espera rendir un poco más con el mismo riesgo, pero es más difícil de armar y de mantener. Para que nada raro
-            pese demasiado, bonos de alto rendimiento, inmobiliario, oro y acciones chicas de EE.UU. tienen un tope de 10% cada uno.
+            La cartera simple tiene dos ETFs: acciones y bonos de todo el mundo. La diversificada reparte entre siete: liquidez, tres tipos de bonos
+            de EE.UU., acciones de EE.UU., acciones de otros países desarrollados y oro. Con los supuestos de este año espera rendir un poco más con
+            el mismo riesgo, pero es más difícil de armar y de mantener.
           </p>
           <div className="mt-4 flex rounded-[3px] border border-[var(--linea)] p-1 sm:inline-flex" role="radiogroup" aria-label="Tipo de cartera">
             {(["simple", "diversificada"] as const).map((t) => (

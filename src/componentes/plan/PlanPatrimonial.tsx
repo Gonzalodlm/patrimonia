@@ -279,7 +279,7 @@ export function PlanPatrimonial(props: Props) {
   );
 }
 
-/** "Bonos 80%, acciones 15%, inmobiliario y oro 5%": de qué está hecha una cartera, por grupo. */
+/** "Bonos 80%, acciones 15%, oro 5%": de qué está hecha una cartera, por grupo. */
 function mezclaEnPalabras(pesos: Record<string, number>, clases: DatosGenerados["clases"]): string {
   return pesosPorGrupo(pesos, clases)
     .filter((g) => g.peso >= 0.5)

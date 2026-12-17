@@ -39,12 +39,12 @@ export function Suscripcion() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="tu@mail.com"
-          className="w-full rounded-[3px] border border-[var(--linea)] bg-white/50 px-3 py-3 text-[17px] outline-none focus:border-[var(--tinta)]"
+          className="w-full rounded-[8px] border border-[var(--linea)] bg-white/50 px-3 py-3 text-[17px] outline-none focus:border-[var(--tinta)]"
         />
         <button
           type="submit"
           disabled={!acepta || estado === "enviando"}
-          className="shrink-0 rounded-[3px] bg-[var(--tinta)] px-5 py-3 text-[16px] text-[var(--fondo)] hover:bg-black disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 rounded-[10px] bg-[var(--marca)] px-5 py-3 text-[16px] text-[var(--fondo)] hover:bg-[var(--marca-oscuro)] disabled:cursor-not-allowed disabled:opacity-40"
         >
           Avisarme
         </button>

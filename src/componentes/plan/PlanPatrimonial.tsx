@@ -5,7 +5,7 @@ import type { DatosGenerados } from "@/motor/generado";
 import { armarPlan, type Criterios, type Objetivo, type ResultadoObjetivo, type ResultadoPlan, type Situacion } from "@/plan/patrimonio";
 import { carterasResumen } from "@/plan/carterasResumen";
 import type { ListaEtfs } from "@/plan/etfs";
-import { estadoObjetivos, nombreDeuda, proximosPasos } from "@/plan/pasos";
+import { nombreDeuda, proximosPasos } from "@/plan/pasos";
 import { descargarPdf, type ContenidoPdf } from "@/plan/pdf";
 import { avisoCorto } from "@/lib/avisos";
 import { dolares, fechaLarga, numero, porcentaje } from "@/lib/formato";
@@ -61,7 +61,7 @@ export function PlanPatrimonial(props: Props) {
       <div className="max-w-2xl">
         <h1 className="font-titular text-[40px] leading-tight sm:text-[52px]">Falta un dato.</h1>
         <p className="mt-5 text-[18px] leading-[1.6] text-[var(--gris)]">Para armar tu plan necesitamos {plan.faltanDatos.join(" y ")}.</p>
-        <button type="button" onClick={props.onIrASituacion} className="mt-8 w-full rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:w-auto">
+        <button type="button" onClick={props.onIrASituacion} className="mt-8 w-full rounded-[10px] bg-[var(--marca)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-[var(--marca-oscuro)] sm:w-auto">
           Completar mi situación
         </button>
       </div>
@@ -69,7 +69,6 @@ export function PlanPatrimonial(props: Props) {
   }
 
   const nombrePerfil = datos.perfiles.find((p) => p.id === perfil)!.nombre;
-  const estadoObj = estadoObjetivos(plan);
   const juntado = plan.juntado;
   const pasos = proximosPasos(plan, situacion).map((p) => p.texto);
   const deudasACancelar = plan.deudas.filter((d) => d.cancelarPrimero);
@@ -84,199 +83,229 @@ export function PlanPatrimonial(props: Props) {
       setGenerandoPdf(false);
     }
   };
-  let n = 0;
-  const numerar = () => String(++n).padStart(2, "0");
+  const ahorro = situacion.ahorroMensual ?? 0;
+  const faltante = plan.aporteFaltanteTotal > 1 ? plan.aporteFaltanteTotal : 0;
+  const hayObjetivos = plan.objetivos.length > 0;
+  // Qué parte del ahorro que necesitan los objetivos ya está cubierta con lo que ahorrás hoy.
+  const cubierto = porcentajeCubierto(plan, situacion);
+  const retiro = plan.objetivos.find((o) => o.objetivo.categoria === "retiro");
+  const partesDe = (id: string) =>
+    pesosPorGrupo(datos.carteras[tipo].perfiles[id].pesos, datos.clases)
+      .filter((g) => g.peso >= 0.5)
+      .map((g) => ({ nombre: g.nombre, peso: g.peso, color: grupos.find((x) => x.id === g.id)!.color }));
 
   return (
     <div>
       <p className="rotulo">Tu plan</p>
-      <h1 className="font-titular mt-3 text-[38px] leading-[1.05] tracking-[-0.015em] sm:text-[56px]">Qué hacer con tu plata, y en qué orden.</h1>
+      <h1 className="font-titular mt-2 text-[34px] leading-[1.08] text-[var(--marca)] sm:text-[48px]">Qué hacer con tu plata, y en qué orden.</h1>
 
-      {/* Resumen de una página */}
-      <section className="mt-8 border border-[var(--tinta)] p-4 sm:mt-10 sm:p-8" aria-labelledby="resumen">
-        <h2 id="resumen" className="rotulo">
-          Resumen
-        </h2>
-        <dl className="tabular mt-5 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-4 sm:gap-x-8">
-          <Dato titulo="Perfil" valor={nombrePerfil} detalle={`Cartera ${datos.carteras[tipo].nombre.toLowerCase()}`} />
-          <Dato titulo="Ahorro por mes" valor={dolares(situacion.ahorroMensual ?? 0)} detalle={plan.sobranteMensual > 1 ? `Te sobran ${dolares(plan.sobranteMensual)}` : undefined} />
-          {estadoObj ? <Dato titulo={estadoObj.titulo} valor={estadoObj.valor} detalle={estadoObj.detalle} /> : <Dato titulo="Objetivos" valor="Ninguno cargado" />}
-          <Dato
-            titulo={`Vas a juntar hasta ${juntado.anio}`}
-            valor={dolares(juntado.medio)}
-            detalle={`Entre ${dolares(juntado.malo)} y ${dolares(juntado.bueno)}${juntado.usado > 1 ? ". Cuenta lo que usás en tus objetivos" : ""}`}
-          />
-        </dl>
-        <h3 className="mt-8 border-t border-[var(--linea)] pt-6 text-[17px]">Tus próximos pasos</h3>
-        <ol className="mt-3 space-y-3">
-          {pasos.map((p, i) => (
-            <li key={p} className="grid grid-cols-[2rem_1fr] text-[16px] leading-[1.55]">
-              <span className="font-titular text-[22px] leading-none">{i + 1}</span>
-              <span>{p}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className="mt-8 items-start gap-10 sm:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] xl:gap-14">
+        {/* Resumen: en computadora queda fijo a la derecha mientras bajás; en celular va primero. */}
+        <aside className="tarjeta p-5 sm:p-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1" aria-labelledby="resumen">
+          <h2 id="resumen" className="text-[14px] font-semibold text-[var(--marca)]">
+            Resumen
+          </h2>
+          {cubierto !== null ? (
+            <>
+              <p className="font-titular tabular mt-3 text-[52px] leading-none text-[var(--tinta)]">
+                {cubierto}%<span className="ml-2 font-texto text-[18px] font-medium text-[var(--gris)]">cubierto</span>
+              </p>
+              <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[var(--fondo-hundido)]" role="img" aria-label={`${cubierto}% cubierto`}>
+                <div className="h-full rounded-full" style={{ width: `${Math.max(cubierto, 2)}%`, background: cubierto === 100 ? "var(--marca)" : "var(--sol)" }} />
+              </div>
+              <p className="mt-3 text-[14px] leading-[1.5] text-[var(--gris)]">
+                {cubierto === 100
+                  ? `Tu ahorro de ${dolares(ahorro)} por mes alcanza para todos tus objetivos.`
+                  : `Ahorrás ${dolares(ahorro)} de los ${dolares(ahorro + faltante)} por mes que necesitan tus objetivos.`}
+              </p>
+              <p className="mt-3">
+                <span className={`chip ${cubierto === 100 ? "chip-bien" : cubierto === 0 ? "chip-mal" : "chip-aviso"}`}>
+                  {cubierto === 100 ? "Cubrís todo" : cubierto === 0 ? "Sin ahorro para tus objetivos" : "Te falta ahorro"}
+                </span>
+              </p>
+            </>
+          ) : (
+            <p className="mt-3 text-[15px] leading-[1.5] text-[var(--gris)]">
+              No cargaste objetivos: tu ahorro va entero a tu cartera de largo plazo.
+            </p>
+          )}
+          <dl className="tabular mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-[var(--linea)] pt-5">
+            <Dato
+              titulo={`Juntás hasta ${juntado.anio}`}
+              valor={dolares(juntado.medio)}
+              detalle={`Entre ${dolares(juntado.malo)} y ${dolares(juntado.bueno)}${juntado.usado > 1 ? ", contando lo que usás en tus objetivos" : ""}`}
+              ancho
+            />
+            {faltante > 0 && <Dato titulo="Para cubrir todo" valor={`+ ${dolares(faltante)}`} detalle="más por mes" />}
+            <Dato titulo="Ahorro por mes" valor={dolares(ahorro)} detalle={plan.sobranteMensual > 1 ? `Te sobran ${dolares(plan.sobranteMensual)}` : undefined} />
+            <Dato titulo="Perfil" valor={nombrePerfil} detalle={`Cartera ${datos.carteras[tipo].nombre.toLowerCase()}`} />
+            {hayObjetivos && (
+              <Dato titulo="Objetivos cubiertos" valor={`${plan.objetivos.filter((o) => o.estado === "cubierto").length} de ${plan.objetivos.length}`} />
+            )}
+          </dl>
           <button
             type="button"
             onClick={descargar}
             disabled={generandoPdf}
-            className="w-full rounded-[3px] bg-[var(--tinta)] px-5 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black disabled:opacity-50 sm:w-auto sm:py-3 sm:text-[15px]"
+            className="mt-6 w-full rounded-[10px] bg-[var(--marca)] px-5 py-3.5 text-[16px] font-medium text-[var(--fondo)] hover:bg-[var(--marca-oscuro)] disabled:opacity-50 sm:py-3 sm:text-[15px]"
           >
             {generandoPdf ? "Armando el PDF…" : "Descargar mi plan en PDF"}
           </button>
-        </div>
-      </section>
+        </aside>
 
-      {/* Cartera de largo plazo */}
-      <Bloque numero={numerar()} titulo="Tu cartera de largo plazo">
-        <SeccionCartera
-          datos={datos}
-          etfs={etfs}
-          perfil={perfil}
-          tipo={tipo}
-          monto={situacion.ahorros || 10000}
-          elegidos={elegidos}
-          onTipo={props.onTipo}
-          onEtf={props.onEtf}
-        />
-      </Bloque>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          {/* Próximos pasos */}
+          <section className="mt-10 lg:mt-0" aria-labelledby="pasos">
+            <h2 id="pasos" className="font-titular text-[26px] leading-tight text-[var(--marca)] sm:text-[30px]">
+              Tus próximos pasos
+            </h2>
+            <ol className="tarjeta mt-4 divide-y divide-[var(--linea)]">
+              {pasos.map((p, i) => (
+                <li key={p} className="grid grid-cols-[2rem_1fr] gap-3 px-4 py-3.5 text-[16px] leading-[1.55] sm:px-5">
+                  <span className="tabular grid size-7 place-items-center rounded-full bg-[var(--menta)] text-[14px] font-semibold text-[var(--marca)]">
+                    {i + 1}
+                  </span>
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
-      {/* Colchón */}
-      <Bloque numero={numerar()} titulo="Colchón primero">
-        {plan.colchon.automatico ? (
-          plan.colchon.objetivo === null ? (
-            <p>
-              No cargaste tus gastos por mes, así que no podemos calcular tu fondo de emergencia. Te recomendamos tener entre 3 y 6 meses de
-              gastos en liquidez antes de invertir.{" "}
-              <button type="button" onClick={props.onIrASituacion} className="text-[var(--tinta)] underline decoration-[var(--linea)] underline-offset-4">
-                Cargar mis gastos
-              </button>
-            </p>
-          ) : (
-            <>
-              <p>
-                Antes de invertir, tené {plan.colchon.meses} meses de gastos guardados en liquidez en dólares:{" "}
-                <span className="tabular text-[var(--tinta)]">{dolares(plan.colchon.objetivo)}</span>.{" "}
-                {plan.colchon.meses === 6
-                  ? "Son 6 y no 3 porque en el test dijiste que tus ingresos no son estables."
-                  : "Con ingresos estables, alcanza con 3."}
-              </p>
-              <p className="mt-3">
-                {plan.colchon.faltante <= 0
-                  ? "Con tus ahorros ya lo tenés completo."
-                  : plan.colchon.mesesParaCompletar === null
-                    ? `Te faltan ${dolares(plan.colchon.faltante)}.`
-                    : `${plan.colchon.conAhorros > 0 ? `Con tus ahorros cubrís ${dolares(plan.colchon.conAhorros)}. ` : ""}Te faltan ${dolares(plan.colchon.faltante)}: con tu ahorro mensual lo completás en ${plan.colchon.mesesParaCompletar} ${plan.colchon.mesesParaCompletar === 1 ? "mes" : "meses"}, y recién después empezás con los objetivos.`}
-              </p>
-            </>
-          )
-        ) : (
-          <p>Cargaste tu propio fondo de emergencia: va primero, antes que cualquier otro objetivo, y se guarda en liquidez.</p>
-        )}
-      </Bloque>
+          {/* Cartera de largo plazo */}
+          <Bloque titulo="Tu cartera de largo plazo">
+            <SeccionCartera
+              datos={datos}
+              etfs={etfs}
+              perfil={perfil}
+              tipo={tipo}
+              monto={situacion.ahorros || 10000}
+              elegidos={elegidos}
+              onTipo={props.onTipo}
+              onEtf={props.onEtf}
+            />
+          </Bloque>
 
-      {/* 2. Deudas */}
-      {plan.deudas.length > 0 && (
-        <Bloque numero={numerar()} titulo="Tus deudas">
-          <ul className="space-y-4">
-            {plan.deudas.map((d) => (
-              <li key={d.deuda.id}>
-                <span className="text-[var(--tinta)]">
-                  {d.cancelarPrimero ? "Cancelá" : "Seguí pagando normalmente"} {nombreDeuda[d.deuda.tipo]} ({dolares(d.deuda.saldo)}
-                  {d.deuda.tasa !== null ? `, ${numero(d.deuda.tasa, 1)}% anual` : ""})
-                  {d.cancelarPrimero ? " antes de invertir." : "."}
-                </span>{" "}
-                {d.motivo}
-                {d.pagadoConAhorros > 0 && ` Usá ${dolares(d.pagadoConAhorros)} de tus ahorros para eso.`}
-              </li>
-            ))}
-          </ul>
-          {deudasACancelar.length > 0 && plan.mesesAntesDeObjetivos !== null && plan.mesesAntesDeObjetivos > 0 && (
-            <p className="mt-4">
-              Entre el colchón y estas deudas, tu ahorro de los primeros {plan.mesesAntesDeObjetivos} meses va a eso. Los aportes a tus objetivos
-              empiezan después.
-            </p>
+          {/* Deudas */}
+          {plan.deudas.length > 0 && (
+            <Bloque titulo="Tus deudas">
+              <ul className="space-y-4">
+                {plan.deudas.map((d) => (
+                  <li key={d.deuda.id}>
+                    <span className="text-[var(--tinta)]">
+                      {d.cancelarPrimero ? "Cancelá" : "Seguí pagando normalmente"} {nombreDeuda[d.deuda.tipo]} ({dolares(d.deuda.saldo)}
+                      {d.deuda.tasa !== null ? `, ${numero(d.deuda.tasa, 1)}% anual` : ""})
+                      {d.cancelarPrimero ? " antes de invertir." : "."}
+                    </span>{" "}
+                    {d.motivo}
+                    {d.pagadoConAhorros > 0 && ` Usá ${dolares(d.pagadoConAhorros)} de tus ahorros para eso.`}
+                  </li>
+                ))}
+              </ul>
+              {deudasACancelar.length > 0 && plan.mesesAntesDeObjetivos !== null && plan.mesesAntesDeObjetivos > 0 && (
+                <p className="mt-4">
+                  Entre el colchón y estas deudas, tu ahorro de los primeros {plan.mesesAntesDeObjetivos} meses va a eso. Los aportes a tus
+                  objetivos empiezan después.
+                </p>
+              )}
+              {plan.mesesAntesDeObjetivos === null && (
+                <p className="mt-4 text-[var(--tinta)]">
+                  Con tu ahorro mensual actual no alcanza para cancelar estas deudas. Antes de invertir, conviene revisar tus gastos o
+                  renegociarlas.
+                </p>
+              )}
+            </Bloque>
           )}
-          {plan.mesesAntesDeObjetivos === null && (
-            <p className="mt-4 text-[var(--tinta)]">
-              Con tu ahorro mensual actual no alcanza para cancelar estas deudas. Antes de invertir, conviene revisar tus gastos o
-              renegociarlas.
-            </p>
-          )}
-        </Bloque>
-      )}
 
-      {/* 3. Objetivos */}
-      <Bloque numero={numerar()} titulo="Tus objetivos">
-        {plan.objetivos.length === 0 ? (
-          <p>
-            No cargaste objetivos. Tu ahorro va entero a tu cartera de largo plazo.{" "}
-            <button type="button" onClick={props.onIrASituacion} className="text-[var(--tinta)] underline decoration-[var(--linea)] underline-offset-4">
-              Agregar objetivos
-            </button>
-          </p>
-        ) : (
-          <>
+          {/* Objetivos, con el colchón primero */}
+          <Bloque titulo="Tus objetivos">
             <p>
               La plata que vas a usar pronto no puede estar en algo que sube y baja mucho. Por eso, cuanto más cerca está un objetivo, más
-              prudente es dónde va: lo de menos de 3 años, en liquidez.
+              prudente es dónde va: lo de menos de 3 años, en liquidez. Y antes que nada, el fondo de emergencia.
             </p>
-            <div className="mt-8 space-y-4">
+            <div className="mt-6 space-y-4">
+              <TarjetaColchon colchon={plan.colchon} onCargarGastos={props.onIrASituacion} />
               {plan.objetivos.map((o) => (
                 <TarjetaResultado
                   key={o.objetivo.id}
                   r={o}
                   esLaTuya={o.cartera.id === perfil}
                   mezcla={o.cartera.id === "liquidez" ? null : mezclaEnPalabras(datos.carteras[tipo].perfiles[o.cartera.id].pesos, datos.clases)}
+                  partes={o.cartera.id === "liquidez" ? null : partesDe(o.cartera.id)}
                 />
               ))}
             </div>
-            <p className="mt-6 text-[14px]">La probabilidad sale de simular 500 escenarios de mercado y es aproximada.</p>
-          </>
-        )}
-      </Bloque>
+            {hayObjetivos ? (
+              <p className="mt-5 text-[14px]">La probabilidad sale de simular 500 escenarios de mercado y es aproximada.</p>
+            ) : (
+              <p className="mt-5">
+                No cargaste otros objetivos. Tu ahorro va entero a tu cartera de largo plazo.{" "}
+                <button type="button" onClick={props.onIrASituacion} className="text-[var(--marca)] underline decoration-[var(--linea)] underline-offset-4">
+                  Agregar objetivos
+                </button>
+              </p>
+            )}
+          </Bloque>
 
-      {/* 4. Si no alcanza */}
-      {plan.aporteFaltanteTotal > 1 && (
-        <Bloque numero={numerar()} titulo="La plata no alcanza para todo">
-          <p>
-            Con tu ahorro de {dolares(situacion.ahorroMensual ?? 0)} por mes cubrimos primero lo imprescindible, después lo importante y al
-            final lo deseable; dentro de cada grupo, lo que vence antes. Para cubrir todo te faltarían{" "}
-            <span className="tabular text-[var(--tinta)]">{dolares(plan.aporteFaltanteTotal)} por mes</span>.
-          </p>
-          <p className="mt-3">Hay tres caminos, y se pueden combinar: ahorrar más, darle más tiempo a algún objetivo o bajar su monto.</p>
-        </Bloque>
-      )}
-      {plan.sobranteMensual > 1 && plan.objetivos.length > 0 && (
-        <p className="mt-6 max-w-[62ch] border-l-2 border-[var(--acento)] pl-5 text-[16px] leading-[1.6]">
-          Después de cubrir tus objetivos te sobran <span className="tabular">{dolares(plan.sobranteMensual)}</span> por mes. Si los invertís en
-          tu cartera {nombrePerfil.toLowerCase()}, suman a tu patrimonio de largo plazo (ya están incluidos en la proyección de abajo).
-        </p>
-      )}
+          {/* Si no alcanza */}
+          {faltante > 0 && (
+            <Bloque titulo="La plata no alcanza para todo">
+              <p>
+                Con tu ahorro de {dolares(ahorro)} por mes cubrimos primero lo imprescindible, después lo importante y al final lo deseable;
+                dentro de cada grupo, lo que vence antes. Para cubrir todo te faltarían{" "}
+                <span className="tabular font-semibold text-[var(--tinta)]">{dolares(faltante)} por mes</span>.
+              </p>
+              <p className="mt-3">Hay tres caminos, y se pueden combinar: ahorrar más, darle más tiempo a algún objetivo o bajar su monto.</p>
+            </Bloque>
+          )}
+          {plan.sobranteMensual > 1 && hayObjetivos && (
+            <p className="mt-6 max-w-[62ch] rounded-[12px] bg-[var(--menta)] px-5 py-4 text-[16px] leading-[1.6] text-[var(--tinta)]">
+              Después de cubrir tus objetivos te sobran <span className="tabular font-semibold">{dolares(plan.sobranteMensual)}</span> por mes. Si
+              los invertís en tu cartera {nombrePerfil.toLowerCase()}, suman a tu patrimonio de largo plazo (ya están incluidos en la proyección
+              de abajo).
+            </p>
+          )}
 
-      {/* 5. Patrimonio proyectado */}
-      <Bloque numero={numerar()} titulo="Tu patrimonio, año a año">
-        <p>
-          Todo lo que tenés invertido, sumando el colchón y cada objetivo, en dólares de hoy (ya descontada la inflación de EE.UU. de{" "}
-          {numero(datos.inflacionEEUU, 1)}% anual). Las bajadas son los años en que usás la plata de un objetivo; el retiro no baja, porque es el capital con el que te retirás.
-        </p>
-        <div className="mt-6 max-w-none">
-          <GraficoPatrimonio puntos={plan.proyeccion} vencimientos={plan.objetivos.filter((o) => o.objetivo.categoria !== "retiro").map((o) => o.objetivo.anio)} />
+          {/* Patrimonio proyectado */}
+          <Bloque titulo="Tu patrimonio, año a año">
+            <p>
+              Todo lo que tenés invertido, sumando el colchón y cada objetivo, en dólares de hoy (ya descontada la inflación de EE.UU. de{" "}
+              {numero(datos.inflacionEEUU, 1)}% anual). Las bajadas son los años en que usás la plata de un objetivo; el retiro no baja, porque
+              es el capital con el que te retirás.
+            </p>
+            <div className="mt-6 max-w-none">
+              <GraficoPatrimonio
+                puntos={plan.proyeccion}
+                vencimientos={plan.objetivos.filter((o) => o.objetivo.categoria !== "retiro").map((o) => o.objetivo.anio)}
+                meta={retiro ? { monto: retiro.objetivo.monto, anio: retiro.objetivo.anio } : null}
+              />
+            </div>
+            <p className="mt-4 text-[14px]">
+              La banda supone que todas tus carteras suben y bajan al mismo tiempo, así que exagera un poco el rango: es una aproximación
+              prudente. No incluye la jubilación del BPS ni de la AFAP, ni tu vivienda.
+            </p>
+          </Bloque>
+
+          {props.avisoPorMail && (
+            <section className="mt-16 border-t border-[var(--linea)] pt-10">
+              <Suscripcion />
+            </section>
+          )}
         </div>
-        <p className="mt-4 text-[14px]">
-          La banda supone que todas tus carteras suben y bajan al mismo tiempo, así que exagera un poco el rango: es una aproximación
-          prudente. No incluye la jubilación del BPS ni de la AFAP, ni tu vivienda.
-        </p>
-      </Bloque>
-
-      {props.avisoPorMail && (
-        <section className="mt-16 border-t border-[var(--linea)] pt-10">
-          <Suscripcion />
-        </section>
-      )}
+      </div>
     </div>
   );
+}
+
+/**
+ * Qué parte del ahorro por mes que necesitan los objetivos ya cubre lo que la persona ahorra hoy
+ * (0 a 100). null si no cargó objetivos.
+ */
+function porcentajeCubierto(plan: ResultadoPlan, situacion: Situacion): number | null {
+  if (!plan.objetivos.length) return null;
+  const ahorro = situacion.ahorroMensual ?? 0;
+  const faltante = plan.aporteFaltanteTotal > 1 ? plan.aporteFaltanteTotal : 0;
+  if (faltante === 0) return 100;
+  return Math.min(99, Math.round((100 * ahorro) / (ahorro + faltante)));
 }
 
 /** "Bonos 80%, acciones 15%, oro 5%": de qué está hecha una cartera, por grupo. */
@@ -308,7 +337,6 @@ export function contenidoPdf(a: {
   const hoy = new Date();
   const fechaHoy = fechaLarga(`${hoy.getFullYear()}-${hoy.getMonth() + 1}-${hoy.getDate()}`);
   const colchon = plan.colchon;
-  const estadoObj = estadoObjetivos(plan);
   const juntado = plan.juntado;
   const caida = peorCaidaUnAnio(100, neta.retornoAritmetico, neta.volatilidad);
   const filasCartera = c.clases.filter((id) => (cp.pesos[id] ?? 0) >= 0.05).sort((x, y) => cp.pesos[y] - cp.pesos[x]);
@@ -336,7 +364,13 @@ export function contenidoPdf(a: {
         valor: dolares(a.situacion.ahorroMensual ?? 0),
         detalle: plan.sobranteMensual > 1 ? `Te sobran ${dolares(plan.sobranteMensual)} después de tus objetivos` : undefined,
       },
-      estadoObj ? { titulo: estadoObj.titulo, valor: estadoObj.valor, detalle: estadoObj.detalle } : { titulo: "Objetivos", valor: "Ninguno cargado" },
+      porcentajeCubierto(plan, a.situacion) === null
+        ? { titulo: "Objetivos", valor: "Ninguno cargado" }
+        : {
+            titulo: "De lo que necesitan tus objetivos",
+            valor: `${porcentajeCubierto(plan, a.situacion)}% cubierto`,
+            detalle: plan.aporteFaltanteTotal > 1 ? `Para cubrir todo, ${dolares(plan.aporteFaltanteTotal)} más por mes` : "Tu ahorro alcanza para todos",
+          },
       {
         titulo: `Vas a juntar hasta ${juntado.anio}`,
         valor: dolares(juntado.medio),
@@ -428,26 +462,6 @@ export function contenidoPdf(a: {
   };
 }
 
-function Dato({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: string }) {
-  return (
-    <div>
-      <dt className="text-[13px] text-[var(--gris)]">{titulo}</dt>
-      <dd className="mt-1 text-[20px] leading-tight sm:text-[22px]">{valor}</dd>
-      {detalle && <dd className="mt-1 text-[13px] text-[var(--gris)]">{detalle}</dd>}
-    </div>
-  );
-}
-
-function Bloque({ numero: n, titulo, children }: { numero: string; titulo: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-12 sm:mt-16">
-      <p className="rotulo tabular">{n}</p>
-      <h2 className="font-titular mt-2 text-[30px] leading-tight sm:text-[32px]">{titulo}</h2>
-      <div className="mt-4 max-w-[68ch] text-[17px] leading-[1.6] text-[var(--gris)]">{children}</div>
-    </section>
-  );
-}
-
 /** Por qué un objetivo no queda cubierto y qué se puede hacer. null si está cubierto. */
 function notaObjetivo(r: ResultadoObjetivo): string | null {
   if (r.estado === "cubierto") return null;
@@ -459,27 +473,144 @@ function notaObjetivo(r: ResultadoObjetivo): string | null {
   return `Con lo que ahorrás hoy llegás a unos ${dolares(r.montoAlcanzable)}. Para cubrirlo entero, ahorrá más${esperar ? `, esperá ${esperar} ${esperar === 1 ? "año" : "años"} más` : ""} o bajá el monto.`;
 }
 
-function TarjetaResultado({ r, esLaTuya, mezcla }: { r: ResultadoObjetivo; esLaTuya: boolean; mezcla: string | null }) {
+function Dato({ titulo, valor, detalle, ancho = false }: { titulo: string; valor: string; detalle?: string; ancho?: boolean }) {
+  return (
+    <div className={ancho ? "col-span-2" : undefined}>
+      <dt className="text-[13px] text-[var(--gris)]">{titulo}</dt>
+      <dd className="mt-1 text-[20px] leading-tight font-semibold text-[var(--tinta)]">{valor}</dd>
+      {detalle && <dd className="mt-1 text-[13px] leading-snug text-[var(--gris)]">{detalle}</dd>}
+    </div>
+  );
+}
+
+function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-12 sm:mt-16">
+      <h2 className="font-titular text-[26px] leading-tight text-[var(--marca)] sm:text-[30px]">{titulo}</h2>
+      <div className="mt-4 text-[17px] leading-[1.6] text-[var(--gris)]">{children}</div>
+    </section>
+  );
+}
+
+/** Barra de avance de un objetivo: cuánto del monto se alcanza con lo que ahorrás hoy. */
+function Avance({ pct, bien }: { pct: number; bien: boolean }) {
+  return (
+    <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--fondo-hundido)]" aria-hidden>
+      <div className="h-full rounded-full" style={{ width: `${Math.max(pct, pct > 0 ? 2 : 0)}%`, background: bien ? "var(--marca)" : "var(--sol)" }} />
+    </div>
+  );
+}
+
+/** Barrita con la mezcla de la cartera de un objetivo. */
+function MezclaMini({ partes }: { partes: { nombre: string; peso: number; color: string }[] }) {
+  return (
+    <span className="mt-1.5 flex h-1.5 w-full max-w-40 gap-[2px] overflow-hidden rounded-full" aria-hidden>
+      {partes.map((p) => (
+        <span key={p.nombre} style={{ flexGrow: p.peso, flexBasis: 0, background: p.color }} />
+      ))}
+    </span>
+  );
+}
+
+/** El fondo de emergencia, como la primera tarjeta de los objetivos. */
+function TarjetaColchon({ colchon, onCargarGastos }: { colchon: ResultadoPlan["colchon"]; onCargarGastos: () => void }) {
+  if (!colchon.automatico)
+    return (
+      <article className="tarjeta p-4 text-[15px] leading-[1.6] text-[var(--gris)] sm:p-5">
+        <h3 className="font-titular text-[22px] leading-tight text-[var(--tinta)]">Fondo de emergencia</h3>
+        <p className="mt-2">Cargaste tu propio fondo de emergencia: va primero, antes que cualquier otro objetivo, y se guarda en liquidez.</p>
+      </article>
+    );
+  const sinGastos = colchon.objetivo === null;
+  const completo = !sinGastos && colchon.faltante <= 0;
+  const pct = sinGastos || !colchon.objetivo ? 0 : Math.max(0, Math.min(100, Math.round((100 * (colchon.objetivo - colchon.faltante)) / colchon.objetivo)));
+  return (
+    <article className="tarjeta p-4 text-[var(--tinta)] sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="font-titular text-[22px] leading-tight">Fondo de emergencia</h3>
+        <span className={`chip ${completo ? "chip-bien" : "chip-aviso"}`}>
+          {sinGastos ? "Falta calcularlo" : completo ? "Completo" : `Te faltan ${dolares(colchon.faltante)}`}
+        </span>
+      </div>
+      {sinGastos ? (
+        <p className="mt-2 text-[15px] leading-[1.6] text-[var(--gris)]">
+          No cargaste tus gastos por mes, así que no podemos calcularlo. Te recomendamos tener entre 3 y 6 meses de gastos en liquidez antes de
+          invertir.{" "}
+          <button type="button" onClick={onCargarGastos} className="text-[var(--marca)] underline decoration-[var(--linea)] underline-offset-4">
+            Cargar mis gastos
+          </button>
+        </p>
+      ) : (
+        <>
+          <p className="tabular mt-1 text-[14px] text-[var(--gris)]">
+            Va primero · {colchon.meses} meses de gastos en liquidez en dólares
+          </p>
+          <p className="tabular mt-4 text-[15px]">
+            <span className="font-semibold">{completo ? "Lo tenés completo" : `Tenés el ${pct}%`}</span>
+            <span className="text-[var(--gris)]"> · {dolares(colchon.objetivo! - Math.max(0, colchon.faltante))} de {dolares(colchon.objetivo!)}</span>
+          </p>
+          <Avance pct={completo ? 100 : pct} bien={completo} />
+          <p className="mt-4 text-[15px] leading-[1.6] text-[var(--gris)]">
+            {colchon.meses === 6 ? "Son 6 meses y no 3 porque en el test dijiste que tus ingresos no son estables. " : "Con ingresos estables, alcanza con 3 meses. "}
+            {completo
+              ? "Con tus ahorros ya lo tenés."
+              : colchon.mesesParaCompletar === null
+                ? ""
+                : `Con tu ahorro mensual lo completás en ${colchon.mesesParaCompletar} ${colchon.mesesParaCompletar === 1 ? "mes" : "meses"}, y recién después empezás con los otros objetivos.`}
+          </p>
+        </>
+      )}
+    </article>
+  );
+}
+
+function TarjetaResultado({
+  r,
+  esLaTuya,
+  mezcla,
+  partes,
+}: {
+  r: ResultadoObjetivo;
+  esLaTuya: boolean;
+  mezcla: string | null;
+  partes: { nombre: string; peso: number; color: string }[] | null;
+}) {
   const o = r.objetivo;
   const cubierto = r.estado === "cubierto";
   const faltaPorMes = r.aporteNecesario === null ? null : Math.max(0, r.aporteNecesario - r.aporte);
+  const sinAhorro = !cubierto && r.aporte < 1 && r.conAhorros < 1;
+  const pct = cubierto ? 100 : o.monto > 0 ? Math.max(0, Math.min(99, Math.round((100 * r.montoAlcanzable) / o.monto))) : 0;
+  const chip = cubierto
+    ? { clase: "chip-bien", texto: "Cubierto" }
+    : faltaPorMes === null
+      ? { clase: "chip-mal", texto: "No queda tiempo" }
+      : sinAhorro
+        ? { clase: "chip-mal", texto: "Sin ahorro asignado" }
+        : { clase: "chip-aviso", texto: `Te faltan ${dolares(faltaPorMes)} por mes` };
   return (
-    <article className="rounded-[3px] border border-[var(--linea)] p-4 text-[var(--tinta)] sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="font-titular text-[26px] leading-tight">{o.nombre || "Objetivo"}</h3>
-        <p className="tabular text-[15px]">
-          {cubierto ? "Cubierto" : faltaPorMes === null ? "No queda tiempo" : `Te faltan ${dolares(faltaPorMes)} por mes`}
-        </p>
+    <article className="tarjeta p-4 text-[var(--tinta)] sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 className="font-titular text-[22px] leading-tight">{o.nombre || "Objetivo"}</h3>
+        <span className={`chip ${chip.clase}`}>{chip.texto}</span>
       </div>
       <p className="tabular mt-1 text-[14px] text-[var(--gris)]">
-        {nombrePrioridad[o.prioridad]} · {dolares(o.monto)} de hoy · {o.anio}, dentro de {r.anios} {r.anios === 1 ? "año" : "años"}
+        {nombrePrioridad[o.prioridad]} · {o.anio}, dentro de {r.anios} {r.anios === 1 ? "año" : "años"}
       </p>
+      <p className="tabular mt-4 text-[15px]">
+        <span className="font-semibold">{cubierto ? "Llegás al 100%" : `Llegás al ${pct}%`}</span>
+        <span className="text-[var(--gris)]">
+          {" "}
+          · {cubierto ? `meta de ${dolares(o.monto)} de hoy` : `${dolares(r.montoAlcanzable)} de ${dolares(o.monto)} de hoy`}
+        </span>
+      </p>
+      <Avance pct={pct} bien={cubierto} />
       <dl className="tabular mt-5 grid grid-cols-2 gap-x-5 gap-y-4 text-[15px] sm:grid-cols-3 sm:gap-x-6">
         <div>
           <dt className="text-[13px] text-[var(--gris)]">Dónde va</dt>
           <dd className="mt-0.5">
             {r.cartera.id === "liquidez" ? "Liquidez en dólares" : esLaTuya ? "Tu cartera de largo plazo" : `Cartera de perfil ${r.cartera.nombre.toLowerCase()}`}
-            {mezcla && <span className="block text-[13px] text-[var(--gris)] first-letter:uppercase">{mezcla}</span>}
+            {partes && <MezclaMini partes={partes} />}
+            {mezcla && <span className="mt-1 block text-[13px] text-[var(--gris)] first-letter:uppercase">{mezcla}</span>}
           </dd>
         </div>
         <div>
@@ -494,11 +625,7 @@ function TarjetaResultado({ r, esLaTuya, mezcla }: { r: ResultadoObjetivo; esLaT
           <dd className="mt-0.5">{r.probabilidad >= 0.995 ? "Casi segura" : `${numero(r.probabilidad * 100, 0)}%`}</dd>
         </div>
       </dl>
-      {!cubierto && (
-        <p className="mt-5 border-t border-[var(--linea)] pt-4 text-[15px] leading-[1.6] text-[var(--gris)]">
-          {notaObjetivo(r)}
-        </p>
-      )}
+      {!cubierto && <p className="mt-5 border-t border-[var(--linea)] pt-4 text-[15px] leading-[1.6] text-[var(--gris)]">{notaObjetivo(r)}</p>}
     </article>
   );
 }

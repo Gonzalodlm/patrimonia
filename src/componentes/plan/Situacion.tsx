@@ -59,7 +59,7 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
   return (
     <div className="max-w-3xl">
       <p className="rotulo">Tu situación</p>
-      <h1 className="font-titular mt-3 text-[40px] leading-[1.05] tracking-[-0.015em] sm:text-[52px]">Dónde estás y adónde querés llegar.</h1>
+      <h1 className="font-titular mt-3 text-[36px] leading-[1.08] text-[var(--marca)] sm:text-[48px]">Dónde estás y adónde querés llegar.</h1>
       <p className="mt-5 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--gris)]">
         Todo en dólares. Si algo lo tenés en pesos, pasalo a dólares al tipo de cambio de hoy.
       </p>
@@ -92,7 +92,7 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
         </h3>
         <div className="mt-4 space-y-4">
           {s.deudas.map((d) => (
-            <div key={d.id} className="grid gap-4 rounded-[3px] border border-[var(--linea)] p-4 sm:grid-cols-[1.2fr_1fr_0.8fr_auto] sm:items-end">
+            <div key={d.id} className="grid gap-4 rounded-[8px] border border-[var(--linea)] p-4 sm:grid-cols-[1.2fr_1fr_0.8fr_auto] sm:items-end">
               <Selector id={`tipo-${d.id}`} etiqueta="Tipo" valor={d.tipo} opciones={tiposDeuda} onCambio={(tipo) => cambiarDeuda(d.id, { tipo })} />
               <CampoNumero id={`saldo-${d.id}`} etiqueta="Lo que debés" requerido prefijo="USD" valor={d.saldo || null} onCambio={(v) => cambiarDeuda(d.id, { saldo: v ?? 0 })} />
               <CampoNumero id={`tasa-${d.id}`} etiqueta="Tasa anual" sufijo="%" decimales max={500} valor={d.tasa} onCambio={(tasa) => cambiarDeuda(d.id, { tasa })} />
@@ -104,7 +104,7 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
           <button
             type="button"
             onClick={() => cambiar({ deudas: [...s.deudas, { id: nuevoId(), tipo: "tarjeta", saldo: 0, tasa: null }] })}
-            className="min-h-11 w-full rounded-[3px] border border-[var(--linea)] px-4 py-2.5 text-[15px] hover:border-[var(--tinta)] sm:w-auto"
+            className="min-h-11 w-full rounded-[8px] border border-[var(--linea)] px-4 py-2.5 text-[15px] hover:border-[var(--tinta)] sm:w-auto"
           >
             + Agregar una deuda
           </button>
@@ -119,7 +119,7 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           {atajos.map((a) => (
-            <button key={a.categoria} type="button" onClick={() => agregar(a)} className="min-h-11 rounded-[3px] border border-[var(--linea)] px-3.5 py-2 text-[15px] hover:border-[var(--tinta)]">
+            <button key={a.categoria} type="button" onClick={() => agregar(a)} className="min-h-11 rounded-[8px] border border-[var(--linea)] px-3.5 py-2 text-[15px] hover:border-[var(--tinta)]">
               + {a.nombre}
             </button>
           ))}
@@ -144,7 +144,7 @@ export function Situacion({ situacion: s, objetivos, criterios, mesesColchon, an
           type="button"
           onClick={onSeguir}
           disabled={faltan.length > 0 || objetivosInvalidos.length > 0}
-          className="w-full rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:w-auto disabled:cursor-not-allowed disabled:opacity-40"
+          className="w-full rounded-[10px] bg-[var(--marca)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-[var(--marca-oscuro)] sm:w-auto disabled:cursor-not-allowed disabled:opacity-40"
         >
           Ver mi plan
         </button>
@@ -174,7 +174,7 @@ function TarjetaObjetivo({
   const [gastoRetiro, setGastoRetiro] = useState<number | null>(o.monto > 0 ? Math.round(o.monto / (12 * multiplicador)) : null);
   const anioInvalido = o.anio <= anioActual || o.anio > anioActual + 70;
   return (
-    <div className="rounded-[3px] border border-[var(--linea)] p-4 sm:p-5">
+    <div className="rounded-[8px] border border-[var(--linea)] p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <label className="block w-full min-w-0">
           <span className="sr-only">Nombre del objetivo</span>
@@ -191,7 +191,7 @@ function TarjetaObjetivo({
       </div>
 
       {o.categoria === "retiro" && (
-        <div className="mt-4 rounded-[3px] bg-[var(--fondo-hundido)] p-4">
+        <div className="mt-4 rounded-[8px] bg-[var(--fondo-hundido)] p-4">
           <CampoNumero
             id={`gasto-retiro-${o.id}`}
             etiqueta="¿Cuánto querés gastar por mes cuando te retires?"

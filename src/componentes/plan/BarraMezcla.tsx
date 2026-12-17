@@ -30,7 +30,7 @@ export function BarraMezcla({ pesos, clases }: { pesos: Record<string, number>; 
           const g = grupos.find((x) => x.id === p.id)!;
           return (
             <li key={p.id} className="inline-flex items-center gap-2">
-              <span className="inline-block size-2.5 rounded-[2px]" style={{ background: g.color }} aria-hidden />
+              <span className="inline-block size-2.5 rounded-[6px]" style={{ background: g.color }} aria-hidden />
               {p.nombre} <span className="tabular text-[var(--tinta)]">{numero(p.peso, 0)}%</span>
             </li>
           );

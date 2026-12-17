@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { numero } from "@/lib/formato";
 
-const caja = "flex items-center rounded-[3px] border border-[var(--linea)] bg-white/50 focus-within:border-[var(--tinta)]";
+const caja = "flex items-center rounded-[8px] border border-[var(--linea)] bg-white/50 focus-within:border-[var(--tinta)]";
 
 /** Campo numérico con formato uruguayo (punto de miles). Vacío = null. */
 export function CampoNumero({

@@ -21,7 +21,7 @@ export function Explicacion({ datos }: { datos: DatosGenerados }) {
   return (
     <div>
       <p className="rotulo">Cómo se calcula</p>
-      <h1 className="font-titular mt-3 text-[38px] leading-[1.05] tracking-[-0.015em] sm:text-[52px]">Dos ideas que usa Patrimonia.</h1>
+      <h1 className="font-titular mt-3 text-[36px] leading-[1.08] text-[var(--marca)] sm:text-[48px]">Dos ideas que usa Patrimonia.</h1>
 
       <section className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
         <div className="max-w-[60ch]">
@@ -97,7 +97,7 @@ export function Explicacion({ datos }: { datos: DatosGenerados }) {
       </section>
 
       <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[var(--linea)] pt-8 sm:mt-16">
-        <Link href="/plan" className="block w-full text-center rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:inline-block sm:w-auto">
+        <Link href="/plan" className="block w-full text-center rounded-[10px] bg-[var(--marca)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-[var(--marca-oscuro)] sm:inline-block sm:w-auto">
           Armar mi plan
         </Link>
       </div>

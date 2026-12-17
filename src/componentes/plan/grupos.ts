@@ -1,13 +1,13 @@
 import type { ClaseActivo, TipoClase } from "@/motor/tipos";
 
-// Colores de los cuatro grupos, validados con el verificador de paletas (separación para daltonismo
-// y visión normal). El dorado tiene poco contraste con el fondo: por eso la mezcla siempre lleva
-// etiquetas y tabla, nunca solo color.
+// Colores de los cuatro grupos, en el orden en que se muestran: acciones (verde, lo que hace crecer
+// la cartera), bonos (azul), oro (dorado) y liquidez (gris claro). El dorado y el gris tienen poco
+// contraste con el fondo: por eso la mezcla siempre lleva etiquetas y porcentajes, nunca solo color.
 export const grupos: { id: TipoClase; nombre: string; color: string; textoSobreColor: string }[] = [
-  { id: "liquidez", nombre: "Liquidez", color: "#3f8a5a", textoSobreColor: "#ffffff" },
-  { id: "renta_fija", nombre: "Bonos", color: "#2e66a8", textoSobreColor: "#ffffff" },
-  { id: "acciones", nombre: "Acciones", color: "#a33a28", textoSobreColor: "#ffffff" },
-  { id: "alternativos", nombre: "Oro", color: "#b58e1a", textoSobreColor: "#0b0b0b" },
+  { id: "acciones", nombre: "Acciones", color: "#1f7a55", textoSobreColor: "#ffffff" },
+  { id: "renta_fija", nombre: "Bonos", color: "#3d6a99", textoSobreColor: "#ffffff" },
+  { id: "alternativos", nombre: "Oro", color: "#e0a526", textoSobreColor: "#14201b" },
+  { id: "liquidez", nombre: "Liquidez", color: "#b9c6cf", textoSobreColor: "#14201b" },
 ];
 
 export const colorDeGrupo = (tipo: TipoClase) => grupos.find((g) => g.id === tipo)!.color;

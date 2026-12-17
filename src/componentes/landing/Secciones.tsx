@@ -9,7 +9,7 @@ function Seccion({ id, rotulo, titulo, children }: { id?: string; rotulo: string
     <section id={id} className="scroll-mt-6 border-t border-[var(--linea)]">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-24">
         <p className="rotulo">{rotulo}</p>
-        <h2 className="font-titular mt-4 max-w-[20ch] text-[34px] leading-[1.06] tracking-[-0.015em] sm:text-[48px]">{titulo}</h2>
+        <h2 className="font-titular mt-3 max-w-[22ch] text-[32px] leading-[1.1] text-[var(--marca)] sm:text-[44px]">{titulo}</h2>
         {children}
       </div>
     </section>
@@ -69,25 +69,61 @@ export function Numeros({ datos }: { datos: DatosGenerados }) {
 
 // ─── Cómo funciona ────────────────────────────────────────────────────────
 
-const pasos = [
-  ["Tu perfil", "Diez preguntas simples, como las de un banco: tu edad, para cuándo es la plata y qué harías si tu inversión cae."],
-  ["Tu situación", "Cuánto ahorrás por mes, cuánto tenés, tus deudas y lo que querés lograr: un fondo de emergencia, una casa, el retiro."],
-  ["Tu plan", "Tu cartera de largo plazo, cuánto ahorrar por mes para cada objetivo y en qué orden. Lo descargás en PDF."],
+const pasos: [string, string, React.ReactNode][] = [
+  [
+    "Tu perfil",
+    "Diez preguntas simples, como las de un banco: tu edad, para cuándo es la plata y qué harías si tu inversión cae.",
+    // Una lista con casillas marcadas.
+    <g key="perfil">
+      <rect x="10" y="9" width="28" height="30" rx="4" fill="var(--fondo)" stroke="var(--marca)" strokeWidth="2" />
+      <path d="M15 18l2.5 2.5 4-4.5M15 27l2.5 2.5 4-4.5" fill="none" stroke="var(--marca)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M25 18.5h8M25 27.5h8" stroke="var(--marca)" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="35" cy="35" r="5" fill="var(--sol)" />
+    </g>,
+  ],
+  [
+    "Tu situación",
+    "Cuánto ahorrás por mes, cuánto tenés, tus deudas y lo que querés lograr: un fondo de emergencia, una casa, el retiro.",
+    // Una alcancía hecha de monedas apiladas y una meta.
+    <g key="situacion">
+      <ellipse cx="19" cy="34" rx="8" ry="3" fill="var(--fondo)" stroke="var(--marca)" strokeWidth="2" />
+      <path d="M11 34v-5M27 34v-5" stroke="var(--marca)" strokeWidth="2" />
+      <ellipse cx="19" cy="29" rx="8" ry="3" fill="var(--fondo)" stroke="var(--marca)" strokeWidth="2" />
+      <path d="M11 29v-5M27 29v-5" stroke="var(--marca)" strokeWidth="2" />
+      <ellipse cx="19" cy="24" rx="8" ry="3" fill="var(--sol)" stroke="var(--marca)" strokeWidth="2" />
+      <path d="M33 38V12" stroke="var(--marca)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M33 12h7l-2 3.5 2 3.5h-7" fill="var(--marca)" />
+    </g>,
+  ],
+  [
+    "Tu plan",
+    "Tu cartera de largo plazo, cuánto ahorrar por mes para cada objetivo y en qué orden. Lo descargás en PDF.",
+    // Una línea que sube sobre una barra de cartera.
+    <g key="plan">
+      <path d="M9 31l9-8 7 5 13-13" fill="none" stroke="var(--marca)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="38" cy="15" r="3.5" fill="var(--sol)" />
+      <rect x="9" y="36" width="13" height="4" rx="2" fill="#1f7a55" />
+      <rect x="23" y="36" width="11" height="4" rx="2" fill="#3d6a99" />
+      <rect x="35" y="36" width="4" height="4" rx="2" fill="#e0a526" />
+    </g>,
+  ],
 ];
 
 export function ComoFunciona() {
   return (
     <Seccion id="como-funciona" rotulo="Cómo funciona" titulo="Tres pasos, unos diez minutos.">
-      <ol className="mt-14 grid gap-x-12 gap-y-12 sm:grid-cols-3">
-        {pasos.map(([titulo, texto], i) => (
-          <li key={titulo} className="max-w-[40ch]">
-            <span className="rotulo tabular">{String(i + 1).padStart(2, "0")}</span>
-            <h3 className="font-titular mt-3 text-[28px] leading-tight">{titulo}</h3>
-            <p className="mt-3 text-[17px] leading-[1.6] text-[var(--gris)]">{texto}</p>
+      <ol className="mt-12 grid gap-5 sm:grid-cols-3 sm:gap-6">
+        {pasos.map(([titulo, texto, dibujo]) => (
+          <li key={titulo} className="tarjeta p-5 sm:p-6">
+            <svg viewBox="0 0 48 48" className="size-14 rounded-[12px] bg-[var(--menta)]" aria-hidden>
+              {dibujo}
+            </svg>
+            <h3 className="font-titular mt-5 text-[24px] leading-tight text-[var(--tinta)]">{titulo}</h3>
+            <p className="mt-2 text-[16px] leading-[1.6] text-[var(--gris)]">{texto}</p>
           </li>
         ))}
       </ol>
-      <Link href="/plan" className="mt-10 block w-full text-center rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:mt-14 sm:inline-block sm:w-auto">
+      <Link href="/plan" className="mt-10 block w-full rounded-[10px] bg-[var(--marca)] px-6 py-3.5 text-center text-[16px] font-medium text-[var(--fondo)] hover:bg-[var(--marca-oscuro)] sm:mt-12 sm:inline-block sm:w-auto">
         Armar mi plan
       </Link>
     </Seccion>
@@ -99,7 +135,8 @@ export function ComoFunciona() {
 export function QuienLoHace() {
   return (
     <Seccion id="quien" rotulo="Quién lo hace" titulo="Un contador uruguayo, sin nada para venderte.">
-      <div className="mt-8 max-w-[62ch] space-y-5 text-[18px] leading-[1.6] text-[var(--gris)]">
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
+      <div className="max-w-[62ch] space-y-5 text-[18px] leading-[1.6] text-[var(--gris)]">
         <p>
           Soy Gonzalo Días López. Hice Patrimonia porque en Uruguay mucha gente ahorra en dólares, deja la plata quieta en el banco y
           no sabe por dónde empezar. Además, casi toda la información sobre inversiones viene de alguien con algo que ofrecer.
@@ -125,6 +162,17 @@ export function QuienLoHace() {
             .
           </p>
         )}
+      </div>
+      <ul className="tarjeta self-start bg-[var(--menta)] p-5 text-[16px] leading-[1.5] text-[var(--tinta)] sm:p-6" aria-label="Lo que Patrimonia no hace">
+        {["No vende productos financieros.", "No recibe comisiones de bancos ni brokers.", "No guarda lo que cargás en el plan.", "No te pide registrarte."].map((t) => (
+          <li key={t} className="flex gap-3 border-t border-[rgba(18,55,42,0.12)] py-3 first:border-t-0 first:pt-0 last:pb-0">
+            <svg viewBox="0 0 16 16" className="mt-1 size-4 shrink-0 text-[var(--marca)]" aria-hidden>
+              <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {t}
+          </li>
+        ))}
+      </ul>
       </div>
     </Seccion>
   );

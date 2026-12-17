@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { urlSitio } from "@/lib/sitio";
 import "./globals.css";
 
-// Titulares en Fraunces (serif con carácter, acentos bien puestos) y texto en Inter, que tiene
+// Titulares en Plus Jakarta Sans (moderna y cercana) y texto en Inter, que tiene
 // números de igual ancho para que las cifras se alineen.
-const titular = Fraunces({ subsets: ["latin"], weight: ["500", "600"], variable: "--fuente-titular", display: "swap" });
+const titular = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["600", "700"], variable: "--fuente-titular", display: "swap" });
 const texto = Inter({ subsets: ["latin"], variable: "--fuente-texto", display: "swap" });
 
 const descripcion = "Una guía gratuita y de código abierto para armar una cartera de inversión a largo plazo y un plan para tu patrimonio.";

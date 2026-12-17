@@ -99,19 +99,9 @@ Están en `datos/criterios-plan.json`:
 
 El orden del plan es fijo: primero el colchón, después las deudas a cancelar y después los objetivos por prioridad (dentro de cada prioridad, el que vence antes). Las probabilidades salen de simular 500 escenarios con una semilla fija, así que los mismos datos dan siempre el mismo resultado.
 
-## Textos con el modelo de lenguaje (Gemini)
+## Textos de la web
 
-La explicación de la cartera y el resumen del plan los redacta Gemini a partir de números ya calculados. El modelo no calcula ni decide nada: si su texto trae un número que no estaba en los datos, se descarta y se muestra el texto de plantilla. Sin clave, o si el modelo falla o tarda, la web usa siempre las plantillas.
-
-Para activarlo:
-
-1. En [Google AI Studio](https://aistudio.google.com) creá una clave de API. Hoy se usa el **plan gratuito** (proyecto sin facturación): Google puede usar y leer lo que se le envía, por eso solo se mandan números anónimos; según sus términos no se puede usar para visitantes de la Unión Europea, Suiza ni Reino Unido; y tiene un cupo diario (unos 500 pedidos con Flash-Lite); cuando se agota, la web usa las plantillas. Si se activa la facturación pasa a ser plan pago: hay que cambiar el texto de la página de privacidad.
-2. Si algún día pasás al plan pago, poné un tope de gasto mensual (presupuesto con alerta) en Google Cloud.
-3. Cargá la clave como `GEMINI_API_KEY` en Vercel (y en `.env.local` para probar en tu computadora).
-
-Qué se le manda: el perfil, porcentajes y montos ya calculados, y el tipo de cada objetivo (casa, retiro…). Nunca el mail, el nombre de los objetivos ni nada escrito por la persona. El servidor solo acepta pedidos con esa forma exacta, limita los pedidos por IP y guarda en caché las respuestas iguales.
-
-Para cambiar de proveedor alcanza con escribir otra implementación en `src/servidor/modelo/` y elegirla en `src/servidor/modelo/index.ts`. Las instrucciones que recibe el modelo están en `src/textos/instrucciones.ts`.
+Todos los textos que explican la cartera y el plan salen de plantillas y se arman en el navegador. La web no usa ningún modelo de lenguaje: hasta diciembre de 2026 usaba Gemini y ese código se sacó. Si en Vercel o en Google AI Studio quedó una clave `GEMINI_API_KEY`, borrala.
 
 ## Mails del aviso anual (Neon)
 
@@ -158,7 +148,6 @@ Ojo: aunque los números no estén en el repositorio, el sitio publicado los usa
 2. **Vercel.** Ya está creado: el proyecto `patrimonia`, conectado al repositorio, publicado en [patrimonia-plum.vercel.app](https://patrimonia-plum.vercel.app). Ya tiene cargadas `SUPUESTOS_JSON_BASE64`, `SECRETO_BAJAS` y `SITIO_URL`. El archivo `.vercelignore` impide que los archivos de J.P. Morgan se suban si alguien publica desde la computadora con `vercel deploy`.
 3. **Variables de entorno** (Settings → Environment Variables), ver `.env.example`:
    - `SUPUESTOS_JSON_BASE64`: los supuestos reales (ver «Los datos de J.P. Morgan»). Sin esta variable el sitio sale con los datos de ejemplo y un aviso.
-   - `GEMINI_API_KEY`: la clave de Gemini (plan gratuito).
    - `DATABASE_URL`: la carga sola Vercel al agregar Neon desde Storage o el Marketplace.
    - `SECRETO_BAJAS`: una frase larga al azar.
    - `SITIO_URL`: la dirección pública del sitio (la de Vercel, `https://….vercel.app`, hasta tener `https://patrimonia.uy`).
@@ -170,7 +159,7 @@ Cada `git push` a `main` publica una versión nueva. Cada cambio en otra rama ge
 
 ## Seguridad, en pocas palabras
 
-- **Lo que llega al modelo de lenguaje.** La API (`src/app/api/textos`) no reenvía lo que recibe: arma el pedido de nuevo solo con los campos conocidos (`src/textos/pedido.ts`), y cada campo tiene que ser una cifra o un valor de una lista fija. Cualquier otra cosa se descarta. Si agregás un dato nuevo al texto, hay que sumarlo ahí o no llega.
+- **Lo único que llega al servidor** es el mail de quien pide el aviso anual (`src/app/api/suscripcion`) y el pedido de baja (`src/app/api/baja`). Las dos rutas leen solo los campos que esperan y tienen un tope de pedidos por IP.
 - **Política de contenido.** `next.config.ts` le indica al navegador que solo cargue código, estilos, letras e imágenes del propio sitio, y que solo mande datos al propio sitio. Si algún día sumás un servicio externo (un video, un mapa, otra estadística), hay que agregarlo en esa lista o el navegador lo bloquea.
 - **Lo guardado en el navegador.** Se revisa campo por campo al leerlo (`src/componentes/plan/estado.ts`). Si cambiás las preguntas del test, subí el número `VERSION` de ese archivo: así nadie queda con respuestas viejas que ya no significan lo mismo.
 - **El formulario del aviso por mail** solo aparece si están cargadas `DATABASE_URL` y `SECRETO_BAJAS`. Sin la base de datos, no se muestra.
@@ -186,7 +175,6 @@ Cada `git push` a `main` publica una versión nueva. Cada cambio en otra rama ge
 - [ ] Comprar el dominio `patrimonia.uy` y apuntarlo a Vercel.
 - [x] Base de mails: Neon `patrimonia-mails` (plan gratuito, San Pablo), conectada al proyecto de Vercel, con la tabla creada. Suscripción probada en el sitio el 16/11/2026.
 - [ ] Guardar una copia de `SECRETO_BAJAS`: en Vercel está cargada como secreta y no se puede volver a leer. Sin ella no se puede exportar la lista con los enlaces de baja. Mientras no haya mails enviados se puede reemplazar: cargá una frase nueva en Vercel (Settings → Environment Variables), guardala en un gestor de contraseñas, ponela también en `.env.local` y volvé a desplegar. Después, probá una baja con un enlace de `npm run mails -- exportar`.
-- [x] Probar que Gemini responde con la clave real (plan gratuito, probado el 14/11/2026).
 - [x] La página de privacidad dice dónde se guardan los mails (Neon, San Pablo).
 
 ## Licencia

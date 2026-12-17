@@ -1,8 +1,7 @@
-// Límite de pedidos por IP y caché de respuestas, en memoria.
+// Límite de pedidos por IP, en memoria.
 //
 // En Vercel cada instancia del servidor tiene su propia memoria, así que el límite es aproximado
-// (por instancia) y la caché se pierde cuando la instancia se apaga. Alcanza para frenar abusos
-// simples y para no repetir pedidos iguales; el tope de gasto se fija además en Google Cloud.
+// (por instancia). Alcanza para frenar abusos simples.
 
 const ventanas = new Map<string, number[]>();
 
@@ -18,28 +17,4 @@ export function permitir(ip: string, maximo: number, segundos: number, ahora = D
   ventanas.set(ip, previos);
   if (ventanas.size > 10_000) ventanas.clear(); // no crecer sin límite
   return true;
-}
-
-/** Caché chica con vencimiento: la entrada más vieja sale primero. */
-export class Cache<V> {
-  private datos = new Map<string, { valor: V; vence: number }>();
-  constructor(
-    private maximo: number,
-    private segundos: number,
-  ) {}
-
-  obtener(clave: string, ahora = Date.now()): V | undefined {
-    const e = this.datos.get(clave);
-    if (!e) return undefined;
-    if (e.vence < ahora) {
-      this.datos.delete(clave);
-      return undefined;
-    }
-    return e.valor;
-  }
-
-  guardar(clave: string, valor: V, ahora = Date.now()) {
-    if (this.datos.size >= this.maximo) this.datos.delete(this.datos.keys().next().value!);
-    this.datos.set(clave, { valor, vence: ahora + this.segundos * 1000 });
-  }
 }

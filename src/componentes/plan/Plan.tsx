@@ -63,7 +63,11 @@ export function Plan({ datos, cuestionario, etfs, criterios, avisoPorMail }: Pro
                   aria-current={actual ? "step" : undefined}
                   className={`tabular -mb-px flex h-11 w-full min-w-10 items-center gap-1.5 border-b-2 whitespace-nowrap sm:min-w-0 ${actual ? "border-[var(--acento)] px-1 text-[var(--tinta)] sm:px-0" : "justify-center border-transparent text-[var(--gris)] hover:text-[var(--tinta)] disabled:text-[var(--gris-claro)] disabled:hover:text-[var(--gris-claro)] sm:justify-start"}`}
                 >
-                  <span className={actual ? "text-[12px]" : "text-[14px] sm:text-[12px]"}>{String(i + 1).padStart(2, "0")}</span>
+                  <span
+                    className={`grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold ${actual ? "bg-[var(--marca)] text-[var(--fondo)]" : "bg-[var(--fondo-hundido)]"}`}
+                  >
+                    {i + 1}
+                  </span>
                   <span className={actual ? "truncate" : "sr-only sm:not-sr-only"}>{nombre}</span>
                 </button>
               </li>
@@ -163,7 +167,7 @@ function Pendiente({ titulo, children, onSeguir, boton = "Seguir" }: { titulo: s
     <div className="max-w-2xl">
       <h1 className="font-titular text-[40px] leading-tight sm:text-[52px]">{titulo}</h1>
       <p className="mt-5 text-[18px] leading-[1.6] text-[var(--gris)]">{children}</p>
-      <button type="button" onClick={onSeguir} className="mt-8 w-full rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:w-auto">
+      <button type="button" onClick={onSeguir} className="mt-8 w-full rounded-[10px] bg-[var(--marca)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-[var(--marca-oscuro)] sm:w-auto">
         {boton}
       </button>
     </div>

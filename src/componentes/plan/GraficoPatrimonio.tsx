@@ -21,10 +21,19 @@ function escalaY(max: number) {
   return { paso, tope: Math.max(paso, Math.ceil(max / paso) * paso) };
 }
 
-export function GraficoPatrimonio({ puntos, vencimientos }: { puntos: PuntoProyeccion[]; vencimientos: number[] }) {
+/** `meta`: el monto del retiro (en dólares de hoy), que se dibuja como una línea punteada. */
+export function GraficoPatrimonio({
+  puntos,
+  vencimientos,
+  meta = null,
+}: {
+  puntos: PuntoProyeccion[];
+  vencimientos: number[];
+  meta?: { monto: number; anio: number } | null;
+}) {
   const [activo, setActivo] = useState<number | null>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const max = Math.max(...puntos.map((p) => p.bueno), 1);
+  const max = Math.max(...puntos.map((p) => p.bueno), meta?.monto ?? 0, 1);
   const { paso, tope } = escalaY(max);
   const n = puntos.length - 1;
   const x = (i: number) => M.izquierda + (i / Math.max(n, 1)) * (ANCHO - M.izquierda - M.derecha);
@@ -80,7 +89,15 @@ export function GraficoPatrimonio({ puntos, vencimientos }: { puntos: PuntoProye
           <path d={banda} fill="var(--acento)" opacity={0.1} />
           <path d={linea("malo")} fill="none" stroke="var(--acento)" strokeWidth={1} opacity={0.45} />
           <path d={linea("bueno")} fill="none" stroke="var(--acento)" strokeWidth={1} opacity={0.45} />
-          <path d={linea("medio")} fill="none" stroke="var(--acento)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={linea("medio")} fill="none" stroke="var(--acento)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+          {meta && meta.monto > 0 && (
+            <g>
+              <line x1={M.izquierda} x2={ANCHO - M.derecha} y1={y(meta.monto)} y2={y(meta.monto)} stroke="#c98a0b" strokeWidth={2} strokeDasharray="6 5" />
+              <text x={ANCHO - M.derecha} y={y(meta.monto) - 8} textAnchor="end" className="tabular fill-[#7a5200] text-[21px] font-semibold sm:text-[13px]">
+                Meta del retiro
+              </text>
+            </g>
+          )}
           {p && activo !== null && (
             <g>
               <line x1={x(activo)} x2={x(activo)} y1={M.arriba} y2={ALTO - M.abajo} stroke="var(--tinta)" strokeWidth={1} opacity={0.3} />
@@ -90,7 +107,7 @@ export function GraficoPatrimonio({ puntos, vencimientos }: { puntos: PuntoProye
         </svg>
         {p && activo !== null && (
           <div
-            className="tabular pointer-events-none absolute top-0 rounded-[3px] border border-[var(--linea)] bg-[var(--fondo)] px-3 py-2 text-[13px] shadow-sm"
+            className="tabular pointer-events-none absolute top-0 rounded-[10px] border border-[var(--linea)] bg-[var(--fondo)] px-3 py-2 text-[13px] shadow-sm"
             style={{ left: `${(x(activo) / ANCHO) * 100}%`, transform: `translateX(${activo > n / 2 ? "-105%" : "5%"})` }}
           >
             <p className="text-[var(--tinta)]">
@@ -111,8 +128,13 @@ export function GraficoPatrimonio({ puntos, vencimientos }: { puntos: PuntoProye
           <span className="inline-block h-3 w-5 bg-[var(--acento)] opacity-15" aria-hidden /> Entre el malo y el bueno (8 de cada 10 casos)
         </li>
         <li className="inline-flex items-center gap-2">
-          <span className="inline-block h-1.5 w-[1.5px] bg-[var(--tinta)]" aria-hidden /> Años en que se usa la plata de un objetivo
+          <span className="inline-block h-1.5 w-[1.5px] bg-[var(--marca)]" aria-hidden /> Años en que se usa la plata de un objetivo
         </li>
+        {meta && meta.monto > 0 && (
+          <li className="inline-flex items-center gap-2">
+            <span className="inline-block w-5 border-t-2 border-dashed border-[#c98a0b]" aria-hidden /> Meta del retiro: {dolares(meta.monto)}
+          </li>
+        )}
       </ul>
       <details className="mt-2 text-[14px]">
         <summary className="cursor-pointer py-3 text-[var(--gris)] hover:text-[var(--tinta)]">Ver los valores en una tabla</summary>

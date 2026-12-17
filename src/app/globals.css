@@ -1,14 +1,26 @@
 @import "tailwindcss";
 
-/* Paleta corta: blanco cálido, tinta casi negra, grises y un solo acento (rojo pompeyano). */
+/* Paleta: fondo blanco, verde profundo como color de la marca, menta de apoyo y un amarillo
+   (sol) que se usa solo para marcar el dato clave. */
 :root {
-  --fondo: #f7f5f0;
-  --fondo-hundido: #efece5;
-  --tinta: #1b1a17;
-  --gris: #66625b;
-  --gris-claro: #8a857d;
-  --linea: #e2ded5;
-  --acento: #9b3b2a;
+  --fondo: #ffffff;
+  --fondo-hundido: #f3f6f4;
+  --tinta: #14201b;
+  --gris: #56625c;
+  --gris-claro: #87918c;
+  --linea: #e1e7e3;
+  --marca: #12372a;
+  --marca-oscuro: #0b2419;
+  --menta: #e7f2ec;
+  --sol: #f2b630;
+  --acento: #12372a;
+  /* Estados: fondo y texto de las etiquetas "cubierto", "te falta" y "sin ahorro". */
+  --bien-fondo: #dff3e7;
+  --bien-texto: #145a36;
+  --aviso-fondo: #fdf0d2;
+  --aviso-texto: #7a5200;
+  --mal-fondo: #fbe3dc;
+  --mal-texto: #8a2a14;
 }
 
 @theme inline {
@@ -19,6 +31,9 @@
   --color-gris-claro: var(--gris-claro);
   --color-linea: var(--linea);
   --color-acento: var(--acento);
+  --color-marca: var(--marca);
+  --color-menta: var(--menta);
+  --color-sol: var(--sol);
   --font-titular: var(--fuente-titular);
   --font-texto: var(--fuente-texto);
 }
@@ -69,19 +84,60 @@ label,
   }
 }
 
-/* Cormorant trae números "a la antigua" (el 1 parece una i): en titulares van de altura completa. */
+/* Titulares: Fraunces, con números de altura completa. */
 .font-titular {
   font-variant-numeric: lining-nums;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Rótulo chico en mayúsculas espaciadas, para numerar pasos y secciones. */
+@layer components {
+/* Tarjeta: fondo blanco, borde suave y esquinas redondeadas. */
+.tarjeta {
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--fondo);
+}
+}
+
+/* Rótulo chico encima de un título: en el verde de la marca, sin mayúsculas. */
 .rotulo {
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--gris);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--marca);
+}
+
+@layer components {
+/* Etiqueta de estado (cubierto, te falta, sin ahorro). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.chip-bien {
+  background: var(--bien-fondo);
+  color: var(--bien-texto);
+}
+.chip-aviso {
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+}
+.chip-mal {
+  background: var(--mal-fondo);
+  color: var(--mal-texto);
+}
+.chip-neutro {
+  background: var(--menta);
+  color: var(--marca);
+}
 }

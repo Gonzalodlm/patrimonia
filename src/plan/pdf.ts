@@ -1,7 +1,7 @@
 // Genera el PDF del plan en el navegador. La librería (jsPDF) se carga recién al pedir la descarga.
-// Usa las fuentes que trae jsPDF (Helvetica y Times), que cubren los acentos y la ñ.
-// El diseño sigue al del sitio: papel claro, tinta casi negra, un solo acento y los colores de los
-// cuatro grupos de la cartera.
+// Usa la Helvetica que trae jsPDF, que cubre los acentos y la ñ (las letras del sitio pesarían
+// cientos de KB más en cada descarga). Los colores son los del sitio: verde de la marca, menta de
+// apoyo, amarillo solo para lo que falta, y los colores de los cuatro grupos de la cartera.
 
 export interface Tabla {
   columnas: string[];
@@ -33,7 +33,7 @@ export interface TarjetaPdf {
   titulo: string;
   /** Texto a la derecha del título, por ejemplo "Cubierto". */
   estado: string;
-  /** true si el estado es bueno (se pinta en verde); si no, va en el color de acento. */
+  /** true si el estado es bueno (se pinta en verde); si no, va en amarillo oscuro. */
   bien: boolean;
   subtitulo: string;
   datos: { titulo: string; valor: string }[];
@@ -69,15 +69,17 @@ export interface ContenidoPdf {
 }
 
 type Rgb = [number, number, number];
-const TINTA: Rgb = [27, 26, 23];
-const GRIS: Rgb = [102, 98, 91];
-const GRIS_CLARO: Rgb = [138, 133, 125];
-const LINEA: Rgb = [226, 222, 213];
-const HUNDIDO: Rgb = [239, 236, 229];
-const ACENTO: Rgb = [155, 59, 42];
-const VERDE: Rgb = [63, 138, 90];
-const BANDA: Rgb = [221, 230, 242];
-const AZUL: Rgb = [46, 102, 168];
+const TINTA: Rgb = [20, 32, 27];
+const GRIS: Rgb = [86, 98, 92];
+const GRIS_CLARO: Rgb = [135, 145, 140];
+const LINEA: Rgb = [225, 231, 227];
+const HUNDIDO: Rgb = [231, 242, 236];
+const ACENTO: Rgb = [18, 55, 42];
+const VERDE: Rgb = [20, 90, 54];
+const SOL: Rgb = [242, 182, 48];
+const AVISO: Rgb = [122, 82, 0];
+const BANDA: Rgb = [214, 234, 223];
+const AZUL: Rgb = [18, 55, 42];
 
 const rgb = (hex: string): Rgb => {
   const h = hex.replace("#", "");
@@ -109,7 +111,7 @@ export async function descargarPdf(c: ContenidoPdf) {
   const espacio = (mm: number) => {
     if (y + mm > alto - margen - pie) nuevaPagina();
   };
-  const fuente = (familia: "helvetica" | "times", tam: number, color: Rgb = TINTA, estilo: "normal" | "bold" = "normal") => {
+  const fuente = (familia: "helvetica", tam: number, color: Rgb = TINTA, estilo: "normal" | "bold" = "normal") => {
     doc.setFont(familia, estilo);
     doc.setFontSize(tam);
     doc.setTextColor(...color);
@@ -134,11 +136,13 @@ export async function descargarPdf(c: ContenidoPdf) {
   // ─── Portada: barra de acento, marca, título y fecha ───────────────────────
   doc.setFillColor(...ACENTO);
   doc.rect(0, 0, ancho, 3, "F");
+  doc.setFillColor(...SOL);
+  doc.rect(ancho - margen - 18, 0, 18, 3, "F");
   y = margen + 4;
-  fuente("times", 13, ACENTO);
+  fuente("helvetica", 12, ACENTO, "bold");
   doc.text("Patrimonia", margen, y);
   y += 11;
-  fuente("times", 28, TINTA);
+  fuente("helvetica", 24, ACENTO, "bold");
   doc.text(c.titulo, margen, y);
   y += 7;
   texto(c.subtitulo, 9, GRIS);
@@ -159,7 +163,7 @@ export async function descargarPdf(c: ContenidoPdf) {
         doc.roundedRect(x, y, anchoCaja, altoCaja, 1.5, 1.5, "F");
         fuente("helvetica", 8, GRIS);
         doc.text(f.titulo, x + 5, y + 7);
-        fuente("times", 17, TINTA);
+        fuente("helvetica", 14, TINTA, "bold");
         doc.text(f.valor, x + 5, y + 15);
         if (f.detalle) {
           fuente("helvetica", 8, GRIS);
@@ -172,7 +176,7 @@ export async function descargarPdf(c: ContenidoPdf) {
   }
 
   // ─── Secciones ─────────────────────────────────────────────────────────────
-  c.secciones.forEach((s, indice) => {
+  c.secciones.forEach((s) => {
     // Que el título nunca quede solo al pie de la página.
     espacio(s.tabla || s.grafico || s.tarjetas ? 50 : 26);
     y += 4;
@@ -180,10 +184,8 @@ export async function descargarPdf(c: ContenidoPdf) {
     doc.setLineWidth(0.3);
     doc.line(margen, y, ancho - margen, y);
     y += 7;
-    fuente("helvetica", 8, ACENTO, "bold");
-    doc.text(String(indice + 1).padStart(2, "0"), margen, y);
-    fuente("times", 17, TINTA);
-    doc.text(s.titulo, margen + 9, y);
+    fuente("helvetica", 14, ACENTO, "bold");
+    doc.text(s.titulo, margen, y);
     y += 7;
 
     for (const p of s.parrafos ?? []) {
@@ -196,7 +198,7 @@ export async function descargarPdf(c: ContenidoPdf) {
       s.lista.forEach((item, i) => {
         const alto = altoDeTexto(item, 10, util - 10, 5);
         espacio(alto + 2);
-        fuente("times", 15, ACENTO);
+        fuente("helvetica", 11, ACENTO, "bold");
         doc.text(String(i + 1), margen, y + 1);
         const antes = y;
         texto(item, 10, TINTA, { x: margen + 10, interlinea: 5 });
@@ -346,12 +348,12 @@ export async function descargarPdf(c: ContenidoPdf) {
         doc.setDrawColor(...LINEA);
         doc.setLineWidth(0.3);
         doc.roundedRect(margen, arriba, util, altoTarjeta, 1.5, 1.5, "S");
-        // Franja de color a la izquierda: verde si está cubierto, acento si falta.
-        doc.setFillColor(...(tj.bien ? VERDE : ACENTO));
+        // Franja de color a la izquierda: verde si está cubierto, amarillo si falta.
+        doc.setFillColor(...(tj.bien ? VERDE : SOL));
         doc.rect(margen, arriba + 1.5, 1.2, altoTarjeta - 3, "F");
-        fuente("times", 14, TINTA);
+        fuente("helvetica", 12.5, TINTA, "bold");
         doc.text(tj.titulo, margen + 5, arriba + 7.5);
-        fuente("helvetica", 9, tj.bien ? VERDE : ACENTO, "bold");
+        fuente("helvetica", 9, tj.bien ? VERDE : AVISO, "bold");
         doc.text(tj.estado, ancho - margen - 5, arriba + 7.5, { align: "right" });
         fuente("helvetica", 8.5, GRIS);
         doc.text(tj.subtitulo, margen + 5, arriba + 12.5);

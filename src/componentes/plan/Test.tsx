@@ -37,7 +37,7 @@ export function Test(props: Props) {
         Pregunta {pregunta + 1} de {cuestionario.preguntas.length}
       </p>
       <div className="mt-3 h-[2px] w-full bg-[var(--linea)]" aria-hidden>
-        <div className="h-full bg-[var(--tinta)] transition-[width] duration-300" style={{ width: `${((pregunta + 1) / cuestionario.preguntas.length) * 100}%` }} />
+        <div className="h-full bg-[var(--marca)] transition-[width] duration-300" style={{ width: `${((pregunta + 1) / cuestionario.preguntas.length) * 100}%` }} />
       </div>
 
       <fieldset className="mt-8 sm:mt-10">
@@ -58,8 +58,8 @@ export function Test(props: Props) {
                   props.onResponder(p.id, o.id);
                   props.onIrA(pregunta + 1);
                 }}
-                className={`tabular flex w-full items-center gap-4 rounded-[3px] border px-5 py-4 text-left text-[17px] leading-snug transition-colors ${
-                  activa ? "border-[var(--tinta)] bg-[var(--tinta)] text-[var(--fondo)]" : "border-[var(--linea)] bg-white/40 hover:border-[var(--tinta)]"
+                className={`tabular flex w-full items-center gap-4 rounded-[8px] border px-5 py-4 text-left text-[17px] leading-snug transition-colors ${
+                  activa ? "border-[var(--tinta)] bg-[var(--marca)] text-[var(--fondo)]" : "border-[var(--linea)] bg-white/40 hover:border-[var(--tinta)]"
                 }`}
               >
                 <span
@@ -101,7 +101,7 @@ function Resultado({ cuestionario, datos, respuestas, perfilElegido, onElegirPer
     return (
       <div className="max-w-2xl">
         <p className="text-[18px]">Falta responder una pregunta.</p>
-        <button type="button" onClick={() => onIrA(sinResponder)} className="mt-6 w-full rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[var(--fondo)] sm:w-auto">
+        <button type="button" onClick={() => onIrA(sinResponder)} className="mt-6 w-full rounded-[10px] bg-[var(--marca)] px-6 py-3.5 text-[var(--fondo)] sm:w-auto">
           Ir a la pregunta {sinResponder + 1}
         </button>
       </div>
@@ -125,7 +125,7 @@ function Resultado({ cuestionario, datos, respuestas, perfilElegido, onElegirPer
   return (
     <div className="max-w-2xl">
       <p className="rotulo">Tu perfil de riesgo</p>
-      <h1 className="font-titular mt-3 text-[44px] leading-none sm:text-[64px]">{nombre(r.perfil)}</h1>
+      <h1 className="font-titular mt-3 text-[42px] leading-none text-[var(--marca)] sm:text-[56px]">{nombre(r.perfil)}</h1>
       <p className="mt-5 text-[18px] leading-[1.55] sm:mt-6 sm:text-[19px]">{descripcionPerfil[r.perfil]}</p>
 
       <details className="group mt-6 border-t border-[var(--linea)] pt-4">
@@ -164,9 +164,9 @@ function Resultado({ cuestionario, datos, respuestas, perfilElegido, onElegirPer
                 aria-checked={activo}
                 disabled={!permitido}
                 onClick={() => onElegirPerfil(p.id)}
-                className={`min-h-11 rounded-[3px] border px-4 py-2.5 text-[15px] ${
+                className={`min-h-11 rounded-[8px] border px-4 py-2.5 text-[15px] ${
                   activo
-                    ? "border-[var(--tinta)] bg-[var(--tinta)] text-[var(--fondo)]"
+                    ? "border-[var(--tinta)] bg-[var(--marca)] text-[var(--fondo)]"
                     : permitido
                       ? "border-[var(--linea)] hover:border-[var(--tinta)]"
                       : "cursor-not-allowed border-dashed border-[var(--linea)] text-[var(--gris-claro)]"
@@ -180,7 +180,7 @@ function Resultado({ cuestionario, datos, respuestas, perfilElegido, onElegirPer
       </fieldset>
 
       <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-[var(--linea)] pt-8 sm:mt-12 sm:justify-start">
-        <button type="button" onClick={onSeguir} className="w-full rounded-[3px] bg-[var(--tinta)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-black sm:w-auto">
+        <button type="button" onClick={onSeguir} className="w-full rounded-[10px] bg-[var(--marca)] px-6 py-3.5 text-[16px] text-[var(--fondo)] hover:bg-[var(--marca-oscuro)] sm:w-auto">
           Seguir
         </button>
         <button type="button" onClick={() => onIrA(0)} className="toque text-[15px] text-[var(--gris)] hover:text-[var(--tinta)]">

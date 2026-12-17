@@ -107,7 +107,7 @@ export function PlanPatrimonial(props: Props) {
           </h2>
           {cubierto !== null ? (
             <>
-              <p className="font-titular tabular mt-3 text-[52px] leading-none text-[var(--tinta)]">
+              <p className="font-titular mt-3 text-[52px] leading-none text-[var(--tinta)]">
                 {cubierto}%<span className="ml-2 font-texto text-[18px] font-medium text-[var(--gris)]">cubierto</span>
               </p>
               <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[var(--fondo-hundido)]" role="img" aria-label={`${cubierto}% cubierto`}>

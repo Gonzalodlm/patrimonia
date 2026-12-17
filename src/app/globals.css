@@ -34,7 +34,7 @@
   --color-marca: var(--marca);
   --color-menta: var(--menta);
   --color-sol: var(--sol);
-  --font-titular: var(--fuente-titular);
+  --font-titular: "Patrimonia Puntuacion", var(--fuente-titular);
   --font-texto: var(--fuente-texto);
 }
 
@@ -84,11 +84,23 @@ label,
   }
 }
 
+/* Plus Jakarta Sans deja mucho aire antes de la coma, el punto y los dos puntos, y en los
+   titulares grandes parecen sueltos ("plazo ."). Esta letra trae solo esos cuatro signos, los
+   mismos de Plus Jakarta Sans en negrita pero con menos aire a los costados, y el navegador la
+   usa solo para ellos (unicode-range). Licencia: public/fuentes/puntuacion-titular-OFL.txt. */
+@font-face {
+  font-family: "Patrimonia Puntuacion";
+  src: url("/fuentes/puntuacion-titular.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+002C, U+002E, U+003A, U+003B;
+}
+
 /* Titulares: Plus Jakarta Sans, con números de altura completa. */
 .font-titular {
   font-variant-numeric: lining-nums;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .tabular {

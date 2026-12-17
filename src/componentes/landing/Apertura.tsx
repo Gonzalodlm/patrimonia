@@ -100,7 +100,7 @@ function TarjetaEjemplo({ e }: { e: PlanEjemplo }) {
       <p className="mt-5 text-[15px] text-[var(--gris)]">
         {e.edad} años, ahorra {dolares(e.ahorroMensual)} por mes para el retiro
       </p>
-      <p className="font-titular tabular mt-2 text-[40px] leading-none text-[var(--tinta)] sm:text-[48px]">
+      <p className="font-titular mt-2 text-[40px] leading-none text-[var(--tinta)] sm:text-[48px]">
         <span className="bg-[linear-gradient(transparent_62%,rgba(242,182,48,0.45)_62%)]">{dolares(e.juntado)}</span>
       </p>
       <p className="mt-2 text-[15px] text-[var(--gris)]">juntaría hasta {e.anio}, en el escenario medio y en dólares de hoy</p>
